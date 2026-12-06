@@ -1,0 +1,31 @@
+@php($currentUser = auth()->user())
+<header class="topbar">
+    <a class="brand" href="{{ route('issues.board') }}" aria-label="Resolve home">@include('partials.logo')</a>
+
+    <nav class="topnav" aria-label="Main">
+        <a href="{{ route('issues.board') }}" @class(['active' => request()->routeIs('issues.board')])>All issues</a>
+        @if ($currentUser->isStudent())
+            <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>My issues</a>
+            <a href="{{ route('issues.create') }}" @class(['active' => request()->routeIs('issues.create')])>Report an issue</a>
+        @elseif ($currentUser->isStaff())
+            <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>Assigned to me</a>
+        @else
+            <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>Manage issues</a>
+        @endif
+
+        <a href="{{ route('notifications.index') }}">
+            Notifications
+            @if ($unreadCount > 0)
+                <span class="count">{{ $unreadCount }}<span class="visually-hidden"> unread</span></span>
+            @endif
+        </a>
+    </nav>
+
+    <div class="account">
+        <span>{{ $currentUser->name }} ({{ $currentUser->role->role_name }})</span>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="link-button">Log out</button>
+        </form>
+    </div>
+</header>
