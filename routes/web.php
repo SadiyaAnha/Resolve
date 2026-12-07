@@ -60,6 +60,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/issues/{issue}/verify', [ResolutionReportController::class, 'verify'])
         ->middleware('role:admin')
         ->name('issues.verify');
+    Route::post('/issues/{issue}/reject', [ResolutionReportController::class, 'reject'])
+        ->middleware('role:admin')
+        ->name('issues.reject');
     Route::get('/issues/{issue}/evidence', [ResolutionReportController::class, 'evidence'])
         ->name('issues.evidence');
 

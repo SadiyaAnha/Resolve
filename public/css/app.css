@@ -488,7 +488,7 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 .checks { margin: 0 0 14px; padding: 0; list-style: none; }
 .checks li::before { content: "\2713"; margin-right: 8px; color: #2e9e5b; font-weight: 700; }
 .evidence img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--radius-sm); border: 1px solid var(--line); }
-.verify-form { margin-top: 16px; }
+.verify-form { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* Notifications */
 .notifications { margin: 0; padding: 0; list-style: none; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }

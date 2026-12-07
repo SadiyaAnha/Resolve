@@ -53,6 +53,32 @@ class ResolutionReportController extends Controller
             ->with('success', 'Verified. The issue is now resolved.');
     }
 
+    /**
+     * Admin: reject the staff report. The report (and its evidence) is removed and the
+     * issue goes back to In Progress, so the assigned staff can submit a new report.
+     */
+    public function reject(Request $request, Issue $issue, IssueStatusService $statuses): RedirectResponse
+    {
+        $this->authorize('verify', $issue);
+
+        $report = $issue->resolutionReport;
+        $evidencePath = $report?->evidence_path;
+
+        DB::transaction(function () use ($issue, $report, $request, $statuses) {
+            $report?->delete();
+
+            $statuses->changeStatus($issue, $request->user(), Issue::STATUS_IN_PROGRESS, 'Marked not completed by admin. Report removed; staff must resubmit.');
+        });
+
+        if ($evidencePath) {
+            Storage::disk('local')->delete($evidencePath);
+        }
+
+        return redirect()
+            ->route('issues.show', $issue)
+            ->with('success', 'Marked as not completed. The issue is back In Progress and the staff can submit a new report.');
+    }
+
     /** Shows the evidence picture to anyone allowed to see the issue. */
     public function evidence(Issue $issue): StreamedResponse
     {

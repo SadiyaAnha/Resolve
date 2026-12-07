@@ -109,6 +109,34 @@ class ResolutionWorkflowTest extends TestCase
         $this->assertSame(Issue::STATUS_RESOLVED, $this->issue->fresh()->status);
     }
 
+    public function test_admin_can_mark_not_completed_and_staff_can_resubmit(): void
+    {
+        $this->actingAs($this->admin)->post(route('issues.reject', $this->issue))->assertForbidden();
+
+        $this->actingAs($this->staff)->post(route('issues.report.store', $this->issue), $this->report());
+        $oldPath = $this->issue->fresh()->resolutionReport->evidence_path;
+
+        $this->actingAs($this->staff)->post(route('issues.reject', $this->issue))->assertForbidden();
+        $this->actingAs($this->admin)->get(route('issues.show', $this->issue))->assertSee('Not completed');
+
+        $this->actingAs($this->admin)
+            ->post(route('issues.reject', $this->issue))
+            ->assertRedirect(route('issues.show', $this->issue));
+
+        $issue = $this->issue->fresh();
+        $this->assertSame(Issue::STATUS_IN_PROGRESS, $issue->status);
+        $this->assertNull($issue->resolutionReport);
+        Storage::disk('local')->assertMissing($oldPath);
+
+        $this->actingAs($this->staff)->get(route('issues.show', $this->issue))->assertSee('Submit for verification');
+        $this->actingAs($this->staff)->post(route('issues.report.store', $this->issue), $this->report(['cause' => 'Loose cable']));
+        $this->assertSame(Issue::STATUS_VERIFICATION, $this->issue->fresh()->status);
+
+        $this->actingAs($this->admin)->post(route('issues.verify', $this->issue));
+        $this->assertSame(Issue::STATUS_RESOLVED, $this->issue->fresh()->status);
+        $this->assertSame('Loose cable', $this->issue->fresh()->resolutionReport->cause);
+    }
+
     public function test_admin_can_delete_only_resolved_issues_and_everything_is_removed(): void
     {
         $this->actingAs($this->admin)->delete(route('issues.destroy', $this->issue))->assertForbidden();

@@ -64,10 +64,17 @@
                     </a>
 
                     @can('verify', $issue)
-                        <form method="POST" action="{{ route('issues.verify', $issue) }}" class="verify-form">
-                            @csrf
-                            <button type="submit" class="button button-success">Verify and resolve</button>
-                        </form>
+                        <div class="verify-form">
+                            <form method="POST" action="{{ route('issues.verify', $issue) }}">
+                                @csrf
+                                <button type="submit" class="button button-success">Verify and resolve</button>
+                            </form>
+                            <form method="POST" action="{{ route('issues.reject', $issue) }}"
+                                  onsubmit="return confirm('Mark as not completed? The staff report will be removed and the issue goes back to In Progress.');">
+                                @csrf
+                                <button type="submit" class="button button-danger">Not completed</button>
+                            </form>
+                        </div>
                     @endcan
                 </section>
             @endif
