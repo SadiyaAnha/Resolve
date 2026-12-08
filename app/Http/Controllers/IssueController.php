@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreIssueRequest;
 use App\Models\Issue;
 use App\Models\Notification;
-use App\Models\Role;
-use App\Models\User;
+// use App\Models\Role;
+// use App\Models\User;
 use App\Services\IssueReportingService;
+use App\Services\WorkloadService; /** Done by Pranto for feature 8 */
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,8 @@ class IssueController extends Controller
             ->with('success', "Issue #{$issue->id} submitted.");
     }
 
-    public function show(Request $request, Issue $issue): View
+    // public function show(Request $request, Issue $issue): View
+    public function show(Request $request, Issue $issue, WorkloadService $workload): View //Changed by Pranto
     {
         $this->authorize('view', $issue);
 
@@ -56,9 +58,10 @@ class IssueController extends Controller
             'nextStatuses' => $issue->nextStatusesFor($user),
             'voted' => $user->isStudent() && $issue->hasVoteFrom($user),
             'priorityRank' => Issue::byPriority()->pluck('id')->search($issue->id) + 1,
-            'staffMembers' => $user->isAdmin()
-                ? User::withRole(Role::STAFF)->orderBy('name')->get()
-                : collect(),
+            // 'staffMembers' => $user->isAdmin()
+            //     ? User::withRole(Role::STAFF)->orderBy('name')->get()
+            //     : collect(),
+            'staffMembers' => $user->isAdmin() ? $workload->staffWithLoad($issue) : collect(),
         ]);
     }
 
