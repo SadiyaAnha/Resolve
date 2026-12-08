@@ -29,7 +29,7 @@ if it does not exist.
 
 ## Demo accounts
 
-The password for every account is `password`. They are for local use only.
+The password for every account is `password` except Admin, Admin password is 1234. They are for local use only.
 
 | Role | Email |
 |---|---|
@@ -37,7 +37,7 @@ The password for every account is `password`. They are for local use only.
 | Student | student2@campus.test |
 | Staff | staff@campus.test |
 | Staff | staff2@campus.test |
-| Admin | admin@campus.test |
+| Admin | admin@gmail.com |
 
 ## Tests
 
