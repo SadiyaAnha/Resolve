@@ -129,6 +129,16 @@ class Issue extends Model
         return $this->hasOne(ResolutionReport::class);
     }
 
+    public function reopenRequests(): HasMany
+    {
+        return $this->hasMany(ReopenRequest::class)->latest('id');
+    }
+
+    public function pendingReopenRequest(): HasOne
+    {
+        return $this->hasOne(ReopenRequest::class)->where('status', ReopenRequest::STATUS_PENDING);
+    }
+
     public function isAssignedTo(User $user): bool
     {
         return $this->currentAssignment?->staff_id === $user->id;
@@ -153,10 +163,27 @@ class Issue extends Model
         return $user->isAdmin() && $this->status === self::STATUS_VERIFICATION;
     }
 
+        /** Only the student who reported it, only once it is Resolved, and only one request at a time. */
+    public function canRequestReopenBy(User $user): bool
+    {
+        return $user->isStudent()
+            && $this->student_id === $user->id
+            && $this->status === self::STATUS_RESOLVED
+            && ! $this->pendingReopenRequest()->exists();
+    }
+
     /** Only an admin can delete, and only issues that are fully resolved. */
+    // public function canBeDeletedBy(User $user): bool
+    // {
+    //     return $user->isAdmin() && $this->status === self::STATUS_RESOLVED;
+    // }
+
+    /** Only an admin can delete, only fully resolved issues, and not while a reopen request is waiting. */
     public function canBeDeletedBy(User $user): bool
     {
-        return $user->isAdmin() && $this->status === self::STATUS_RESOLVED;
+        return $user->isAdmin()
+            && $this->status === self::STATUS_RESOLVED
+            && ! $this->pendingReopenRequest()->exists();
     }
 
     /**

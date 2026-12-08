@@ -17,6 +17,7 @@ class ResolutionReportController extends Controller
     public function store(StoreResolutionReportRequest $request, Issue $issue, IssueStatusService $statuses): RedirectResponse
     {
         $data = $request->validated();
+        $oldEvidence = $issue->resolutionReport?->evidence_path;
         $path = $request->file('evidence')->store('evidence', 'local');
 
         try {
@@ -36,6 +37,10 @@ class ResolutionReportController extends Controller
             throw $e;
         }
 
+        if ($oldEvidence) {
+            Storage::disk('local')->delete($oldEvidence);
+        }
+        
         return redirect()
             ->route('issues.show', $issue)
             ->with('success', 'Report submitted. The issue is now waiting for admin verification.');

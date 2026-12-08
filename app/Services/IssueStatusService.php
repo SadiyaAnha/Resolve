@@ -12,9 +12,28 @@ class IssueStatusService
     {
     }
 
-    public function changeStatus(Issue $issue, User $changedBy, string $newStatus, ?string $note): void
+    // public function changeStatus(Issue $issue, User $changedBy, string $newStatus, ?string $note): void
+    // {
+    //     DB::transaction(function () use ($issue, $changedBy, $newStatus, $note) {
+    //         $oldStatus = $issue->status;
+
+    //         $issue->status = $newStatus;
+    //         $issue->save();
+
+    //         $issue->statusHistories()->create([
+    //             'changed_by' => $changedBy->id,
+    //             'old_status' => $oldStatus,
+    //             'new_status' => $newStatus,
+    //             'note' => $note,
+    //         ]);
+
+    //         $this->notifications->statusChanged($issue, $changedBy, $oldStatus, $newStatus);
+    //     });
+    // }
+
+     public function changeStatus(Issue $issue, User $changedBy, string $newStatus, ?string $note, bool $notify = true): void
     {
-        DB::transaction(function () use ($issue, $changedBy, $newStatus, $note) {
+        DB::transaction(function () use ($issue, $changedBy, $newStatus, $note, $notify) {
             $oldStatus = $issue->status;
 
             $issue->status = $newStatus;
@@ -27,7 +46,9 @@ class IssueStatusService
                 'note' => $note,
             ]);
 
-            $this->notifications->statusChanged($issue, $changedBy, $oldStatus, $newStatus);
+            if ($notify) {
+                $this->notifications->statusChanged($issue, $changedBy, $oldStatus, $newStatus);
+            }
         });
     }
 }

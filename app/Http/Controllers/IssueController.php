@@ -50,7 +50,8 @@ class IssueController extends Controller
         $this->authorize('view', $issue);
 
         $user = $request->user();
-        $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff']);
+        // $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff']);
+        $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer']);
         $issue->loadCount('votes');
 
         return view('issues.show', [

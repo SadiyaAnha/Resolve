@@ -78,3 +78,6 @@ Route::middleware('auth')->group(function () {
 
 // Feature 8: workload distribution. It has its own route file.
 Route::middleware('auth')->group(base_path('routes/workload.php')); // Done by Pranto for Feature 8
+
+// Feature 12: reopen and review. It has its own route file.
+Route::middleware('auth')->group(base_path('routes/reopen.php'));

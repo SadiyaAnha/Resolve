@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ReopenRequest;
 use App\Models\Issue;
 use App\Models\Notification;
 use App\Models\Role;
@@ -56,6 +57,43 @@ class NotificationService
             ->reject(fn (User $user) => $user->id === $changedBy->id);
 
         $this->send($recipients, $issue, "Issue #{$issue->id} moved from {$oldStatus} to {$newStatus}.");
+    }
+
+        // Feature 12: reopen and review. The notifications table keeps messages to 255 characters,
+    // so the long reason text stays on the issue page and only a short part goes in here.
+    public function reopenRequested(Issue $issue, User $student): void
+    {
+        $this->send(
+            User::withRole(Role::ADMIN)->get(),
+            $issue,
+            "{$student->name} asked to reopen issue #{$issue->id} \"{$issue->title}\". It needs your review."
+        );
+    }
+
+    public function reopenApproved(Issue $issue, ReopenRequest $reopenRequest): void
+    {
+        $this->send(
+            collect([$reopenRequest->requester]),
+            $issue,
+            "Your request to reopen issue #{$issue->id} \"{$issue->title}\" was approved. Work has started again."
+        );
+
+        $this->send(
+            collect([$issue->currentAssignment?->staff])->filter(),
+            $issue,
+            "Issue #{$issue->id} \"{$issue->title}\" was reopened. The reporter says it is still unresolved."
+        );
+    }
+
+    public function reopenRejected(Issue $issue, ReopenRequest $reopenRequest): void
+    {
+        $reason = \Illuminate\Support\Str::limit($reopenRequest->review_note, 60);
+
+        $this->send(
+            collect([$reopenRequest->requester]),
+            $issue,
+            "Your request to reopen issue #{$issue->id} \"{$issue->title}\" was rejected: {$reason}"
+        );
     }
 
     private function send(Collection $users, Issue $issue, string $message): void
