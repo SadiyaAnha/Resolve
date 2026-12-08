@@ -40,6 +40,11 @@ class IssuePolicy
         return $issue->canBeVerifiedBy($user);
     }
 
+    public function requestReopen(User $user, Issue $issue): bool
+    {
+        return $issue->canRequestReopenBy($user);
+    }
+
     public function delete(User $user, Issue $issue): bool
     {
         return $issue->canBeDeletedBy($user);

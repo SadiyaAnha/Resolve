@@ -72,6 +72,7 @@
                 </section>
             @endif
 
+            @include('reopen._history', ['issue' => $issue])
             <section class="block">
                 <h2>History</h2>
                 <ul class="history">
@@ -200,6 +201,7 @@
                     @endforelse
                 </section>
             @endcan
+                @include('reopen._actions', ['issue' => $issue])
         </aside>
     </div>
 @endsection
