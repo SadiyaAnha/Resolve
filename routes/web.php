@@ -75,3 +75,6 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('notification')
         ->name('notifications.open');
 });
+
+// Feature 8: workload distribution. It has its own route file.
+Route::middleware('auth')->group(base_path('routes/workload.php')); // Done by Pranto for Feature 8

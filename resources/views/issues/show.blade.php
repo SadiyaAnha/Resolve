@@ -97,9 +97,10 @@
                         <label for="staff_id">Staff member</label>
                         <select id="staff_id" name="staff_id">
                             <option value="">Choose</option>
-                            @foreach ($staffMembers as $staff)
+                            <!-- @foreach ($staffMembers as $staff)
                                 <option value="{{ $staff->id }}" @selected(old('staff_id') == $staff->id)>{{ $staff->name }}</option>
-                            @endforeach
+                            @endforeach -->
+                            @include('workload._assign_options')
                         </select>
                         @error('staff_id') <p class="field-error">{{ $message }}</p> @enderror
                         <button type="submit" class="button">{{ $issue->currentAssignment ? 'Reassign issue' : 'Assign issue' }}</button>

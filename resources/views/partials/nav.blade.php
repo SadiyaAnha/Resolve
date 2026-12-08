@@ -11,6 +11,7 @@
             <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>Assigned to me</a>
         @else
             <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>Manage issues</a>
+             <a href="{{ route('workload.index') }}" @class(['active' => request()->routeIs('workload.index')])>Workload</a> 
         @endif
 
         <a href="{{ route('notifications.index') }}">
