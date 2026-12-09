@@ -506,6 +506,15 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 .notifications form { flex: none; }
 .notifications .unread { border-left-color: var(--sky); background: #f3faff; font-weight: 600; }
 
+/* Campus announcements */
+.announcement { padding: 12px 16px; background: var(--baby); border-left: 5px solid var(--sky); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.page > .announcement + .announcement { margin-top: 10px; }
+.announcement p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.section-title { margin: 32px 0 12px; }
+.announcement-active { background: #e3f6ea; color: #1f6b3d; }
+.announcement-scheduled { background: var(--baby); color: var(--dark); }
+.announcement-expired { background: #eef3f8; color: var(--muted); }
+
 .pagination { display: flex; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
 
 @media (max-width: 720px) {
