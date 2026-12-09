@@ -14,6 +14,8 @@
              <a href="{{ route('workload.index') }}" @class(['active' => request()->routeIs('workload.index')])>Workload</a> 
         @endif
 
+        <a href="{{ route('announcements.index') }}" @class(['active' => request()->routeIs('announcements.index')])>Announcements</a>
+
         <a href="{{ route('notifications.index') }}">
             Notifications
             @if ($unreadCount > 0)
