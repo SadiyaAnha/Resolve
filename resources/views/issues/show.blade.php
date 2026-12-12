@@ -40,7 +40,9 @@
                     <dt>Assigned to</dt><dd>{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</dd>
                 </dl>
                 <p class="description">{{ $issue->description }}</p>
+                @unless ($issue->isResolved())
                 <p class="discussion-cta"><a class="discussion-link" href="{{ route('issues.discussion', $issue) }}">Open the discussion</a></p>
+                @endunless
             </section>
 
             @if ($issue->resolutionReport)
@@ -76,6 +78,13 @@
                             </form>
                         </div>
                     @endcan
+                </section>
+            @endif
+
+            @if ($issue->isResolved())
+                <section class="block">
+                    <h2>Feedback</h2>
+                    @include('issues._feedback', ['formKey' => 'show'])
                 </section>
             @endif
 

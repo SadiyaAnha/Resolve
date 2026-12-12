@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\IssueBoardController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueFeedbackController;
 use App\Http\Controllers\IssueVoteController;
 use App\Http\Controllers\IssueStatusController;
 use App\Http\Controllers\NotificationController;
@@ -28,6 +29,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/issues/{issue}/vote', [IssueVoteController::class, 'toggle'])
         ->middleware('role:student')
         ->name('issues.vote');
+
+    // Satisfaction feedback on resolved issues: any student rates once; the reporter may also comment.
+    Route::post('/issues/{issue}/feedback', [IssueFeedbackController::class, 'store'])
+        ->middleware(['role:student', 'throttle:20,1'])
+        ->name('issues.feedback.store');
 
     // Discussion thread under each issue. Everyone can read; students and the assigned staff can post.
     Route::get('/issues/{issue}/discussion', [DiscussionController::class, 'show'])->name('issues.discussion');

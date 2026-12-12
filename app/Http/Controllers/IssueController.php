@@ -26,7 +26,16 @@ class IssueController extends Controller
             ? $query->byPriority()->paginate(15)
             : $query->withCount('votes')->latest('id')->paginate(15);
 
-        return view('issues.index', ['issues' => $issues, 'ranked' => $user->isAdmin()]);
+        // Students: their resolved issues, where they can rate the fix and leave a comment.
+        $resolved = $user->isStudent()
+            ? Issue::where('student_id', $user->id)
+                ->where('status', Issue::STATUS_RESOLVED)
+                ->with(['student', 'feedback.user'])
+                ->latest('updated_at')
+                ->get()
+            : collect();
+
+        return view('issues.index', ['issues' => $issues, 'ranked' => $user->isAdmin(), 'resolved' => $resolved]);
     }
 
     public function create(): View
@@ -48,7 +57,7 @@ class IssueController extends Controller
         $this->authorize('view', $issue);
 
         $user = $request->user();
-        $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff']);
+        $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'feedback.user']);
         $issue->loadCount('votes');
 
         return view('issues.show', [

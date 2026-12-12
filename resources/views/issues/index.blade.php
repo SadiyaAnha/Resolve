@@ -79,4 +79,25 @@
 
         {{ $issues->links('pagination::simple-default') }}
     @endif
+
+    @if ($resolved->isNotEmpty())
+        <section class="board-section">
+            <h2>Resolved · feedback</h2>
+            <p class="muted">Rate how well each of your resolved issues was fixed and leave a comment. You can do this once per issue.</p>
+            <ul class="board">
+                @foreach ($resolved as $issue)
+                    <li class="board-item board-resolved">
+                        <div class="board-body">
+                            <div class="board-title"><a href="{{ route('issues.show', $issue) }}">#{{ $issue->id }} {{ $issue->title }}</a></div>
+                            <div class="board-meta">
+                                @include('partials.status', ['status' => $issue->status])
+                                <span class="muted">{{ $issue->location_details }} · resolved {{ $issue->updated_at->diffForHumans() }}</span>
+                            </div>
+                            @include('issues._feedback', ['formKey' => 'mine'])
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 @endsection

@@ -522,3 +522,21 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
     .report-fields { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .report-fields dd { margin-bottom: 8px; }
 }
+
+/* Feedback and satisfaction ratings */
+.board-resolved { opacity: 1; }
+.feedback { margin-top: 10px; display: grid; gap: 8px; }
+.feedback-summary { display: flex; align-items: center; gap: 6px; }
+.stars span { color: #d0d5dd; font-size: 1.05rem; }
+.stars span.on { color: #f5a524; }
+.feedback-comment { margin: 0; padding: 8px 12px; border-left: 3px solid #f5a524; background: rgba(245, 165, 36, .08); border-radius: 4px; }
+.feedback-comment footer { margin-top: 4px; font-size: .85rem; }
+.star-input { border: 0; padding: 0; margin: 0; }
+.star-input legend { margin-bottom: 4px; }
+.star-input .star-row { display: inline-flex; flex-direction: row-reverse; align-items: center; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input .star-row label { display: inline-block; margin: 0; font-size: 1.6rem; line-height: 1; color: #d0d5dd; cursor: pointer; padding: 0 2px; }
+.star-input input:checked ~ label,
+.star-input .star-row label:hover, .star-input .star-row label:hover ~ label { color: #f5a524; }
+.star-input input:focus-visible + label { outline: 2px solid #f5a524; border-radius: 4px; }
+.dept-ratings { margin-bottom: 16px; }
