@@ -16,13 +16,35 @@ class NotificationService
         $this->send(
             collect([$issue->student]),
             $issue,
-            "Your issue #{$issue->id} \"{$issue->title}\" was submitted."
+            "Your issue #{$issue->id} \"{$issue->title}\" was submitted and is waiting for admin approval."
         );
 
         $this->send(
             User::withRole(Role::ADMIN)->get(),
             $issue,
-            "New issue #{$issue->id} \"{$issue->title}\" needs a staff member."
+            "New issue #{$issue->id} \"{$issue->title}\" needs your approval."
+        );
+    }
+
+    // Feature 3: approval decisions. The notifications table keeps messages to 255 characters,
+    // so a rejection reason is shortened here and shown in full on the issue page.
+    public function issueApproved(Issue $issue): void
+    {
+        $this->send(
+            collect([$issue->student]),
+            $issue,
+            "Your issue #{$issue->id} \"{$issue->title}\" was approved. It is now on the board and waiting for a staff member."
+        );
+    }
+
+    public function issueRejected(Issue $issue): void
+    {
+        $reason = \Illuminate\Support\Str::limit($issue->review_note, 80);
+
+        $this->send(
+            collect([$issue->student]),
+            $issue,
+            "Your issue #{$issue->id} \"{$issue->title}\" was not approved: {$reason}"
         );
     }
 

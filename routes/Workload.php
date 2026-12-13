@@ -1,6 +1,3 @@
-/**feature's own route file */
-
-
 <?php
 
 use App\Http\Controllers\WorkloadController;

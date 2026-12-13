@@ -531,3 +531,34 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
     .report-fields { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .report-fields dd { margin-bottom: 8px; }
 }
+
+/* Feature 3: approval states */
+.status-pending-approval { background: #fff6e0; color: #7a5a00; border: 1px solid #f0d58a; }
+.status-rejected { background: #fdecec; color: #8a1f1f; border: 1px solid #f1b9b9; }
+
+/* Approval screen: readable, darker Review button */
+.issues a.button { color: #fff; font-weight: 600; }
+.button-review { background: var(--dark); border-color: var(--dark); }
+.button-review:hover { background: #0a1f3d; border-color: #0a1f3d; }
+
+/* Approval screen: Waiting / Rejected tabs shown as boxes */
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; }
+.tabs .tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px;
+    background: var(--surface);
+    border: 2px solid var(--mid);
+    border-radius: var(--radius-sm);
+    color: var(--mid);
+    font-weight: 700;
+    text-decoration: none;
+}
+.tabs .tab:hover { background: var(--baby); color: var(--dark); }
+.tabs .tab.active { background: var(--dark); border-color: var(--dark); color: #fff; }
+.tab-count { min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--baby-strong); color: var(--dark); font-size: 0.8rem; text-align: center; }
+.tabs .tab.active .tab-count { background: #fff; }
+
+/* Rejected post message */
+.notice-rejected { border-color: #c0392b; background: #fdecec; }
+.notice-rejected .notice-title { margin: 0 0 6px; color: #8a1f1f; }
+.notice-rejected p { margin: 4px 0; }

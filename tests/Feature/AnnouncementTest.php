@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AnnouncementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Illuminate\Support\Carbon;
 
 /** Feature D3: Campus Announcements. */
 class AnnouncementTest extends TestCase
@@ -156,7 +157,7 @@ class AnnouncementTest extends TestCase
     public function test_an_announcement_posted_for_the_current_minute_is_active_straight_away(): void
     {
         // Seconds are not 0, but the form only sends the minute: 01:50 must still be <= 01:50:37.
-        $this->travelTo(now()->setTime(1, 50, 37));
+                $this->travelTo(Carbon::parse('2026-12-09 01:50:37', config('app.timezone')));
 
         $this->actingAs($this->admin())->post(route('announcements.store'), $this->validData([
             'title' => 'Posted right now',

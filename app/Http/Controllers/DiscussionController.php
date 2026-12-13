@@ -15,6 +15,9 @@ class DiscussionController extends Controller
     /** Everyone signed in can read the thread. */
     public function show(Request $request, Issue $issue): View
     {
+        // Feature 3: an issue that is not approved yet has no public discussion.
+        abort_unless($issue->isApproved(), 404);
+        
         $issue->load('student', 'currentAssignment.staff');
 
         $comments = $issue->comments()

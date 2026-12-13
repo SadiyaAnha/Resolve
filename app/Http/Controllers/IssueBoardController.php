@@ -14,11 +14,32 @@ class IssueBoardController extends Controller
         $user = $request->user();
 
         // Every issue gets a unique priority number: 1 = most votes (ties go to the earlier-submitted issue).
-        $ranks = Issue::byPriority()->pluck('id')->flip()->map(fn ($index) => $index + 1)->all();
+        // $ranks = Issue::byPriority()->pluck('id')->flip()->map(fn ($index) => $index + 1)->all();
 
-        $top = Issue::byPriority()->withCount('comments')->with('student')->limit(3)->get();
+        // $top = Issue::byPriority()->withCount('comments')->with('student')->limit(3)->get();
 
-        $others = Issue::withCount(['votes', 'comments'])
+        // $others = Issue::withCount(['votes', 'comments'])
+        //     ->with('student')
+        //     ->whereNotIn('id', $top->pluck('id'))
+        //     ->latest('id')
+        //     ->paginate(15);
+
+        $ranks = Issue::approved()
+            ->byPriority()
+            ->pluck('id')
+            ->flip()
+            ->map(fn ($index) => $index + 1)
+            ->all();
+
+        $top = Issue::approved()
+            ->byPriority()
+            ->withCount('comments')
+            ->with('student')
+            ->limit(3)
+            ->get();
+
+        $others = Issue::approved()
+            ->withCount(['votes', 'comments'])
             ->with('student')
             ->whereNotIn('id', $top->pluck('id'))
             ->latest('id')

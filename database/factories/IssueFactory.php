@@ -18,6 +18,12 @@ class IssueFactory extends Factory
             'location_details' => 'Building 4, Room 301',
             'severity' => 2,
             'status' => Issue::STATUS_SUBMITTED,
+            'approval_status' => Issue::APPROVAL_APPROVED,
         ];
+    }
+
+    public function pendingApproval(): static
+    {
+        return $this->state(['approval_status' => Issue::APPROVAL_PENDING]);
     }
 }

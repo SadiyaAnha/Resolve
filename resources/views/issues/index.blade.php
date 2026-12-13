@@ -56,8 +56,14 @@
                             <a href="{{ route('issues.show', $issue) }}">#{{ $issue->id }} {{ $issue->title }}</a>
                             <div class="muted">{{ $issue->location_details }}</div>
                         </td>
-                        <td>@include('partials.status', ['status' => $issue->status])</td>
-                        <td><span class="vote-pill">▲ {{ $issue->votes_count }}</span></td>
+                        <td>@include('approval._badge', ['issue' => $issue])</td>
+                        <td>
+                            @if ($issue->isApproved())
+                                <span class="vote-pill">▲ {{ $issue->votes_count }}</span>
+                            @else
+                                <span class="muted">—</span>
+                            @endif
+                        </td>
                         <td class="hide-small">{{ $issue->student->name }}</td>
                         <td class="hide-small">{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</td>
                         @if (auth()->user()->isAdmin())

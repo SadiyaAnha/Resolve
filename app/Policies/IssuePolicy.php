@@ -27,7 +27,13 @@ class IssuePolicy
 
     public function updateStatus(User $user, Issue $issue): bool
     {
-        return $user->isAdmin() || $issue->isAssignedTo($user);
+        return $issue->isApproved() && ($user->isAdmin() || $issue->isAssignedTo($user));
+    }
+
+    /** Only an admin, and only while the issue is still waiting for a decision. */
+    public function reviewApproval(User $user, Issue $issue): bool
+    {
+        return $user->isAdmin() && $issue->isPendingApproval();
     }
 
     public function submitReport(User $user, Issue $issue): bool

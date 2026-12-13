@@ -45,14 +45,22 @@ class Issue extends Model
      */
     public const VOTE_WEIGHT = 10;
 
+    /** Feature 3: the admin's approval decision, separate from the lifecycle status. */
+    public const APPROVAL_PENDING = 'Pending';
+    public const APPROVAL_APPROVED = 'Approved';
+    public const APPROVAL_REJECTED = 'Rejected';
+
     // student_id and status are left out on purpose, so form input can never set them.
     protected $fillable = ['title', 'description', 'category_text', 'location_details', 'severity'];
 
-    protected $attributes = ['status' => self::STATUS_SUBMITTED];
+    protected $attributes = [
+        'status' => self::STATUS_SUBMITTED,
+        'approval_status' => self::APPROVAL_PENDING,
+    ];
 
     protected function casts(): array
     {
-        return ['student_id' => 'integer', 'severity' => 'integer'];
+        return ['student_id' => 'integer', 'severity' => 'integer', 'reviewed_at' => 'datetime'];
     }
 
     public function student(): BelongsTo
@@ -89,9 +97,10 @@ class Issue extends Model
      * Who may post, reply and like in this issue's discussion: every student, plus the
      * staff member currently assigned to this issue. Other staff and admins can only read.
      */
-    public function canBeDiscussedBy(User $user): bool
+      public function canBeDiscussedBy(User $user): bool
     {
-        return $user->isStudent() || ($user->isStaff() && $this->isAssignedTo($user));
+        return $this->isApproved()
+            && ($user->isStudent() || ($user->isStaff() && $this->isAssignedTo($user)));
     }
 
     public function severityLabel(): string
@@ -110,10 +119,10 @@ class Issue extends Model
         return $this->votes()->where('user_id', $user->id)->exists();
     }
 
-    /** Students may upvote other students' issues, never their own. */
+    /** Students may upvote other students' approved issues, never their own. */
     public function canBeUpvotedBy(User $user): bool
     {
-        return $user->isStudent() && $this->student_id !== $user->id;
+        return $this->isApproved() && $user->isStudent() && $this->student_id !== $user->id;
     }
 
     /** Highest priority first; when priorities tie, the earlier-submitted issue ranks higher. */
@@ -128,6 +137,44 @@ class Issue extends Model
     {
         return $this->hasOne(ResolutionReport::class);
     }
+
+    //Feature 3
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approval_status === self::APPROVAL_APPROVED;
+    }
+
+    public function isPendingApproval(): bool
+    {
+        return $this->approval_status === self::APPROVAL_PENDING;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->approval_status === self::APPROVAL_REJECTED;
+    }
+
+    /** Issues an admin has approved: the only ones on the board, in rankings and in suggestions. */
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('approval_status', self::APPROVAL_APPROVED);
+    }
+
+    public function scopePendingApproval(Builder $query): Builder
+    {
+        return $query->where('approval_status', self::APPROVAL_PENDING);
+    }
+
+    public function scopeRejectedByAdmin(Builder $query): Builder
+    {
+        return $query->where('approval_status', self::APPROVAL_REJECTED);
+    }
+    // Feature 3
 
     public function reopenRequests(): HasMany
     {
@@ -144,9 +191,10 @@ class Issue extends Model
         return $this->currentAssignment?->staff_id === $user->id;
     }
 
-    public function canBeAssigned(): bool
+     public function canBeAssigned(): bool
     {
-        return ! in_array($this->status, [self::STATUS_VERIFICATION, self::STATUS_RESOLVED], true);
+        return $this->isApproved()
+            && ! in_array($this->status, [self::STATUS_VERIFICATION, self::STATUS_RESOLVED], true);
     }
 
     /** Only the assigned staff member can send the proof of work, and only while In Progress. */
@@ -172,18 +220,12 @@ class Issue extends Model
             && ! $this->pendingReopenRequest()->exists();
     }
 
-    /** Only an admin can delete, and only issues that are fully resolved. */
-    // public function canBeDeletedBy(User $user): bool
-    // {
-    //     return $user->isAdmin() && $this->status === self::STATUS_RESOLVED;
-    // }
-
-    /** Only an admin can delete, only fully resolved issues, and not while a reopen request is waiting. */
+    /** Only an admin can delete: resolved issues, or issues that were rejected. Not while a reopen request waits. */
     public function canBeDeletedBy(User $user): bool
     {
-        return $user->isAdmin()
-            && $this->status === self::STATUS_RESOLVED
-            && ! $this->pendingReopenRequest()->exists();
+        $finished = $this->status === self::STATUS_RESOLVED || $this->isRejected();
+
+        return $user->isAdmin() && $finished && ! $this->pendingReopenRequest()->exists();
     }
 
     /**
