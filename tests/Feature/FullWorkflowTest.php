@@ -29,6 +29,9 @@ class FullWorkflowTest extends TestCase
         ])->assertSessionHasNoErrors();
         $issue = Issue::firstOrFail();
 
+        // Admin approves the new issue (Feature 3).
+        $this->actingAs($admin)->post(route('issues.approve', $issue))->assertSessionHasNoErrors();
+
         // Admin views and assigns.
         $this->actingAs($admin)->get(route('issues.show', $issue))->assertOk();
         $this->actingAs($admin)

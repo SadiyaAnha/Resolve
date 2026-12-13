@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use App\Models\Issue;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
             $view->with('unreadCount', $user
                 ? $user->notifications()->where('is_read', false)->count()
                 : 0);
+
+            // Feature 3: the admin's "Approvals" badge.
+            $view->with('pendingApprovalCount', $user?->isAdmin() ? Issue::pendingApproval()->count() : 0);
         });
     }
 }

@@ -11,7 +11,13 @@
             <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>Assigned to me</a>
         @else
             <a href="{{ route('issues.index') }}" @class(['active' => request()->routeIs('issues.index')])>Manage issues</a>
-             <a href="{{ route('workload.index') }}" @class(['active' => request()->routeIs('workload.index')])>Workload</a> 
+            <a href="{{ route('workload.index') }}" @class(['active' => request()->routeIs('workload.index')])>Workload</a> 
+            <a href="{{ route('approvals.index') }}" @class(['active' => request()->routeIs('approvals.index')])>
+                Approvals
+                @if ($pendingApprovalCount > 0)
+                    <span class="count">{{ $pendingApprovalCount }}<span class="visually-hidden"> waiting</span></span>
+                @endif
+            </a>
         @endif
 
         <a href="{{ route('announcements.index') }}" @class(['active' => request()->routeIs('announcements.index')])>Announcements</a>

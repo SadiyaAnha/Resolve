@@ -84,3 +84,7 @@ Route::middleware('auth')->group(base_path('routes/reopen.php'));
 
 // Feature D3: campus announcements. It has its own route file.
 Route::middleware('auth')->group(base_path('routes/announcements.php'));
+
+// Feature 3: admin approval and "same issue". Each has its own route file.
+Route::middleware('auth')->group(base_path('routes/approvals.php'));
+Route::middleware('auth')->group(base_path('routes/similar.php'));

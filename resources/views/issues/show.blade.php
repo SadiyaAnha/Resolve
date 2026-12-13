@@ -5,7 +5,9 @@
 @section('content')
     <div class="page-head">
         <div class="title-with-vote">
-            @include('partials.vote', ['issue' => $issue, 'voted' => $voted])
+            @if ($issue->isApproved())
+                @include('partials.vote', ['issue' => $issue, 'voted' => $voted])
+            @endif
             <h1>#{{ $issue->id }} {{ $issue->title }}</h1>
         </div>
         @can('delete', $issue)
@@ -18,15 +20,19 @@
         @endcan
     </div>
 
-    @php($currentStep = array_search($issue->status, \App\Models\Issue::STATUSES, true))
-    <ol class="track" aria-label="Issue progress">
-        @foreach (\App\Models\Issue::STATUSES as $step => $status)
-            <li @class(['done' => $step < $currentStep, 'current' => $step === $currentStep])
-                @if ($step === $currentStep) aria-current="step" @endif>
-                {{ $status }}
-            </li>
-        @endforeach
-    </ol>
+    @include('approval._banner', ['issue' => $issue])
+
+    @unless ($issue->isRejected())
+        @php($currentStep = array_search($issue->status, \App\Models\Issue::STATUSES, true))
+        <ol class="track" aria-label="Issue progress">
+            @foreach (\App\Models\Issue::STATUSES as $step => $status)
+                <li @class(['done' => $step < $currentStep, 'current' => $step === $currentStep])
+                    @if ($step === $currentStep) aria-current="step" @endif>
+                    {{ $status }}
+                </li>
+            @endforeach
+        </ol>
+    @endunless
 
     <div class="columns">
         <div>
@@ -34,14 +40,18 @@
                 <h2>Details</h2>
                 <dl class="facts">
                     <dt>Location</dt><dd>{{ $issue->location_details }}</dd>
-                    <dt>Priority</dt><dd>#{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span></dd>
+                    <dt>Priority</dt><dd>@if ($priorityRank) #{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span> @elseif ($issue->isRejected()) <span class="muted">Not ranked</span> @else <span class="muted">Ranked once approved</span> @endif</dd>
                     <dt>Category</dt><dd>{{ $issue->category_text ?: 'Not given' }}</dd>
                     <dt>Reported by</dt><dd>{{ $issue->student->name }}</dd>
                     <dt>Assigned to</dt><dd>{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</dd>
                 </dl>
                 <p class="description">{{ $issue->description }}</p>
-                <p class="discussion-cta"><a class="discussion-link" href="{{ route('issues.discussion', $issue) }}">Open the discussion</a></p>
+                @if ($issue->isApproved())
+                    <p class="discussion-cta"><a class="discussion-link" href="{{ route('issues.discussion', $issue) }}">Open the discussion</a></p>
+                @endif
             </section>
+
+            @include('approval._similar', ['issue' => $issue, 'similarIssues' => $similarIssues])
 
             @if ($issue->resolutionReport)
                 @php($report = $issue->resolutionReport)
@@ -90,6 +100,7 @@
         </div>
 
         <aside>
+            @include('approval._review', ['issue' => $issue])
             @can('assign', $issue)
                 <section class="block action">
                     <h2>{{ $issue->currentAssignment ? 'Reassign' : 'Assign' }}</h2>
