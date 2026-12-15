@@ -8,6 +8,8 @@ use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use App\Models\ContentReport;
+use Illuminate\Support\Str;
 
 class NotificationService
 {
@@ -116,6 +118,22 @@ class NotificationService
             $issue,
             "Your request to reopen issue #{$issue->id} \"{$issue->title}\" was rejected: {$reason}"
         );
+    }
+
+        // Feature 17: a report arrives. Admins get a plain notification.
+    public function contentReported(ContentReport $report): void
+    {
+        $report->loadMissing('reporter.role', 'issue');
+
+        $issue = $report->issue;
+        $who = "{$report->reporter->name} ({$report->reporter->role->role_name})";
+
+        $message = $report->isAboutComment()
+            ? "{$who} reported a comment on issue #{$issue->id} \"{$issue->title}\"."
+            : "{$who} reported issue #{$issue->id} \"{$issue->title}\".";
+
+        // The notifications table keeps messages to 255 characters.
+        $this->send(User::withRole(Role::ADMIN)->get(), $issue, Str::limit($message, 250));
     }
 
     private function send(Collection $users, Issue $issue, string $message): void

@@ -24,21 +24,21 @@ class IssueBoardController extends Controller
         //     ->latest('id')
         //     ->paginate(15);
 
-        $ranks = Issue::approved()
+        $ranks = Issue::live()
             ->byPriority()
             ->pluck('id')
             ->flip()
             ->map(fn ($index) => $index + 1)
             ->all();
 
-        $top = Issue::approved()
+        $top = Issue::live()
             ->byPriority()
             ->withCount('comments')
             ->with('student')
             ->limit(3)
             ->get();
 
-        $others = Issue::approved()
+        $others = Issue::live()
             ->withCount(['votes', 'comments'])
             ->with('student')
             ->whereNotIn('id', $top->pluck('id'))

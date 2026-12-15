@@ -1,0 +1,27 @@
+﻿
+   PASS  Tests\Feature\ContentReportTest
+  Ô£ô a student can report a post and the admins are notified                                                                                 0.26s  
+  Ô£ô staff can report a post                                                                                                                 0.02s  
+  Ô£ô a comment can be reported                                                                                                               0.02s  
+  Ô£ô you cannot report your own post or comment                                                                                              0.02s  
+  Ô£ô each item can only be reported once by the same person                                                                                  0.02s  
+  Ô£ô admins and guests cannot report                                                                                                         0.02s  
+  Ô£ô pending and hidden posts cannot be reported                                                                                             0.02s  
+  Ô£ô the discussion page shows report buttons to students and staff only                                                                     0.03s  
+  Ô£ô only admins can open moderation                                                                                                         0.03s  
+  Ô£ô the reports list shows waiting reports                                                                                                  0.02s  
+  Ô£ô a post report shows who when the post and a link                                                                                        0.02s  
+  Ô£ô a comment report shows only the comment                                                                                                 0.02s  
+  Ô£ô hiding needs a reason                                                                                                                   0.02s  
+  Ô£ô hiding a post removes it for students and staff but not admins                                                                          0.05s  
+  Ô£ô a hidden post cannot be voted on or discussed                                                                                           0.02s  
+  Ô£ô hiding a comment removes it and its replies for students and staff                                                                      0.03s  
+  Ô£ô a hidden comment cannot be liked replied to or deleted by its author                                                                    0.02s  
+  Ô£ô ignoring needs a reason and leaves the content visible                                                                                  0.02s  
+  Ô£ô a report can only be decided once                                                                                                       0.02s  
+  Ô£ô reviewed reports move to the reviewed tab                                                                                               0.02s  
+  Ô£ô the admin nav has a moderation link with a count                                                                                        0.02s  
+
+  Tests:    21 passed (120 assertions)
+  Duration: 0.81s
+

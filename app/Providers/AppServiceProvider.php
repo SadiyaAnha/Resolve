@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use App\Models\Issue;
+use App\Models\ContentReport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
 
             // Feature 3: the admin's "Approvals" badge.
             $view->with('pendingApprovalCount', $user?->isAdmin() ? Issue::pendingApproval()->count() : 0);
+            // Feature 17: the admin's "Moderation" badge.
+            $view->with('pendingReportCount', $user?->isAdmin() ? ContentReport::pending()->count() : 0);
         });
     }
 }

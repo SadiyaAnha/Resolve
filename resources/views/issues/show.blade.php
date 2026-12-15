@@ -21,6 +21,7 @@
     </div>
 
     @include('approval._banner', ['issue' => $issue])
+    @include('moderation._hidden_banner', ['issue' => $issue])
 
     @unless ($issue->isRejected())
         @php($currentStep = array_search($issue->status, \App\Models\Issue::STATUSES, true))
@@ -34,13 +35,13 @@
         </ol>
     @endunless
 
-    <div class="columns">
+    <div @class(['columns', 'is-hidden-content' => $issue->isHidden()])>
         <div>
             <section class="block">
                 <h2>Details</h2>
                 <dl class="facts">
                     <dt>Location</dt><dd>{{ $issue->location_details }}</dd>
-                    <dt>Priority</dt><dd>@if ($priorityRank) #{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span> @elseif ($issue->isRejected()) <span class="muted">Not ranked</span> @else <span class="muted">Ranked once approved</span> @endif</dd>
+                    <dt>Priority</dt><dd>@if ($priorityRank) #{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span> @elseif ($issue->isRejected() || $issue->isHidden()) <span class="muted">Not ranked</span> @else <span class="muted">Ranked once approved</span> @endif</dd>
                     <dt>Category</dt><dd>{{ $issue->category_text ?: 'Not given' }}</dd>
                     <dt>Reported by</dt><dd>{{ $issue->student->name }}</dd>
                     <dt>Assigned to</dt><dd>{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</dd>

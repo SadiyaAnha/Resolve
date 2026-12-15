@@ -78,7 +78,7 @@ class IssueController extends Controller
         // Admins see every approved issue ranked by priority (1 = most votes); pending ones are on the Approvals page.
         // Students see all of their own issues. Staff see the ones assigned to them, newest first.
         $issues = $user->isAdmin()
-            ? $query->approved()->byPriority()->paginate(15)
+            ? $query->live()->byPriority()->paginate(15)
             : $query->withCount('votes')->latest('id')->paginate(15);
 
         return view('issues.index', ['issues' => $issues, 'ranked' => $user->isAdmin()]);
@@ -130,8 +130,8 @@ class IssueController extends Controller
             'issue' => $issue,
             'nextStatuses' => $issue->nextStatusesFor($user),
             'voted' => $user->isStudent() && $issue->hasVoteFrom($user),
-            'priorityRank' => $issue->isApproved()
-                ? Issue::approved()->byPriority()->pluck('id')->search($issue->id) + 1
+            'priorityRank' => $issue->isApproved() && ! $issue->isHidden()
+                ? Issue::live()->byPriority()->pluck('id')->search($issue->id) + 1
                 : null,
             'staffMembers' => $user->isAdmin() ? $workload->staffWithLoad($issue) : collect(),
             // Feature 3: the admin's "possibly similar" list, only while the issue waits for approval.

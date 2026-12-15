@@ -1,7 +1,7 @@
-{{-- One comment (or reply). Needs $comment, $issue, $likedIds, $canDiscuss. --}}
+{{-- One comment (or reply). Needs $comment, $issue, $likedIds, $canDiscuss, $canReport, $reportedCommentIds. --}}
 @php($author = $comment->author)
 @php($isAssignedStaff = $author->isStaff() && $issue->isAssignedTo($author))
-<article class="comment" id="comment-{{ $comment->id }}">
+<article @class(['comment', 'is-hidden' => $comment->isHidden()]) id="comment-{{ $comment->id }}">
     <div class="avatar" aria-hidden="true">{{ strtoupper(mb_substr($author->name, 0, 1)) }}</div>
     <div class="comment-main">
         <header class="comment-head">
@@ -13,9 +13,16 @@
             @else
                 <span class="tag">{{ ucfirst($author->role->role_name) }}</span>
             @endif
+            {{-- Feature 17: only admins ever get to see a hidden comment. --}}
+            @if ($comment->isHidden())
+                <span class="tag tag-hidden">Hidden</span>
+            @endif
             <span class="muted">{{ $comment->created_at->diffForHumans() }}</span>
         </header>
         <p class="comment-body">{{ $comment->body }}</p>
+        @if ($comment->isHidden())
+            <p class="hidden-reason">Hidden by {{ $comment->hiddenBy?->name ?? 'an admin' }}: {{ $comment->hidden_reason }}</p>
+        @endif
 
         <div class="comment-actions">
             @php($liked = in_array($comment->id, $likedIds, true))
@@ -43,6 +50,16 @@
                     {{ $comment->likes_count }}
                 </span>
             @endif
+
+            {{-- Feature 17: report this comment. --}}
+            @if ($canReport && $comment->user_id !== auth()->id() && ! $comment->isHidden())
+                @include('moderation._report_button', [
+                    'reportUrl' => route('comments.flag.store', $comment),
+                    'what' => 'comment',
+                    'alreadyReported' => in_array($comment->id, $reportedCommentIds, true),
+                ])
+            @endif
+
             @if ($comment->user_id === auth()->id())
                 <form method="POST" action="{{ route('comments.destroy', $comment) }}" class="comment-delete"
                       onsubmit="return confirm('Delete your comment{{ $comment->parent_id ? '' : ' and its replies' }}?');">

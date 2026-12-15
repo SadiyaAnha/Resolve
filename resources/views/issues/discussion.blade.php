@@ -5,7 +5,9 @@
 @section('content')
     <p class="back"><a href="{{ route('issues.board') }}">← All issues</a></p>
 
-    <div class="block discussion-issue">
+    @include('moderation._hidden_banner', ['issue' => $issue])
+
+    <div @class(['block', 'discussion-issue', 'is-hidden-content' => $issue->isHidden()])>
         <div class="board-title">
             @can('view', $issue)
                 <a href="{{ route('issues.show', $issue) }}">#{{ $issue->id }} {{ $issue->title }}</a>
@@ -19,6 +21,17 @@
             <span class="muted">{{ $issue->location_details }} · reported by {{ $issue->student->name }}</span>
             <span class="muted">· {{ $issue->currentAssignment ? 'Assigned to '.$issue->currentAssignment->staff->name : 'Not assigned yet' }}</span>
         </div>
+
+        {{-- Feature 17: report this post. --}}
+        @if ($canReport && $issue->student_id !== auth()->id())
+            <div class="post-report">
+                @include('moderation._report_button', [
+                    'reportUrl' => route('issues.flag.store', $issue),
+                    'what' => 'post',
+                    'alreadyReported' => $issueReported,
+                ])
+            </div>
+        @endif
     </div>
 
     <section class="block">
