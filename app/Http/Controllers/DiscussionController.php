@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContentReport;
 use App\Models\Comment;
 use App\Models\CommentLike;
 use App\Models\Issue;
@@ -15,20 +16,36 @@ class DiscussionController extends Controller
     /** Everyone signed in can read the thread. */
     public function show(Request $request, Issue $issue): View
     {
-        // Feature 3: an issue that is not approved yet has no public discussion.
+        $user = $request->user();
+
+        // An issue that is not approved yet has no public discussion, and hidden posts exist only for admins.
         abort_unless($issue->isApproved(), 404);
-        
-        $issue->load('student', 'currentAssignment.staff');
+        abort_if($issue->isHidden() && ! $user->isAdmin(), 404);
+
+        $issue->load('student', 'currentAssignment.staff', 'hiddenBy');
+
+        // Feature 17: hidden comments (and the replies under them) are removed for everyone except admins.
+        $hideFromThisUser = ! $user->isAdmin();
 
         $comments = $issue->comments()
             ->whereNull('parent_id')
-            ->with('author.role')
+            ->when($hideFromThisUser, fn ($query) => $query->notHidden())
+            ->with('author.role', 'hiddenBy')
             ->withCount('likes')
-            ->with(['replies' => fn ($q) => $q->withCount('likes')->with('author.role')])
+            ->with(['replies' => fn ($query) => $query
+                ->when($hideFromThisUser, fn ($replies) => $replies->notHidden())
+                ->withCount('likes')
+                ->with('author.role', 'hiddenBy')])
             ->oldest('id')
             ->get();
 
-        $likedIds = CommentLike::where('user_id', $request->user()->id)
+        $likedIds = CommentLike::where('user_id', $user->id)
+            ->whereIn('comment_id', Comment::where('issue_id', $issue->id)->select('id'))
+            ->pluck('comment_id')
+            ->all();
+
+        // Feature 17: what this person has already reported, so the button can say "Reported".
+        $reportedCommentIds = ContentReport::where('reporter_id', $user->id)
             ->whereIn('comment_id', Comment::where('issue_id', $issue->id)->select('id'))
             ->pluck('comment_id')
             ->all();
@@ -37,8 +54,11 @@ class DiscussionController extends Controller
             'issue' => $issue,
             'comments' => $comments,
             'likedIds' => $likedIds,
-            'canDiscuss' => $request->user()->can('discuss', $issue),
-            'total' => $issue->comments()->count(),
+            'canDiscuss' => $user->can('discuss', $issue),
+            'canReport' => ($user->isStudent() || $user->isStaff()) && ! $issue->isHidden(),
+            'issueReported' => ContentReport::about($issue)->where('reporter_id', $user->id)->exists(),
+            'reportedCommentIds' => $reportedCommentIds,
+            'total' => $comments->count() + $comments->sum(fn ($comment) => $comment->replies->count()),
         ]);
     }
 
@@ -49,7 +69,7 @@ class DiscussionController extends Controller
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:1000'],
-            'parent_id' => ['nullable', 'integer', Rule::exists('comments', 'id')->where('issue_id', $issue->id)],
+            'parent_id' => ['nullable', 'integer', Rule::exists('comments', 'id')->where('issue_id', $issue->id)->whereNull('hidden_at')],
         ]);
 
         // Replies stay one level deep: a reply to a reply joins the same thread.
@@ -71,6 +91,7 @@ class DiscussionController extends Controller
     /** Like toggle: press once to like, again to unlike. */
     public function like(Request $request, Comment $comment): RedirectResponse
     {
+        abort_if($comment->isHidden(), 404);
         $this->authorize('discuss', $comment->issue);
 
         $userId = $request->user()->id;

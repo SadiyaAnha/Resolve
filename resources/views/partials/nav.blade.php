@@ -17,6 +17,12 @@
                 @if ($pendingApprovalCount > 0)
                     <span class="count">{{ $pendingApprovalCount }}<span class="visually-hidden"> waiting</span></span>
                 @endif
+            <a href="{{ route('moderation.reports.index') }}" @class(['active' => request()->routeIs('moderation.*')])>
+                Moderation
+                @if ($pendingReportCount > 0)
+                    <span class="count">{{ $pendingReportCount }}<span class="visually-hidden"> waiting</span></span>
+                @endif
+            </a>
             </a>
         @endif
 

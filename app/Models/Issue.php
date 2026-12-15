@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Hideable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,9 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+
 class Issue extends Model
 {
     use HasFactory;
+    use Hideable;
 
     public const STATUS_SUBMITTED = 'Submitted';
     public const STATUS_UNDER_REVIEW = 'Under Review';
@@ -60,7 +63,7 @@ class Issue extends Model
 
     protected function casts(): array
     {
-        return ['student_id' => 'integer', 'severity' => 'integer', 'reviewed_at' => 'datetime'];
+        return ['student_id' => 'integer', 'severity' => 'integer', 'reviewed_at' => 'datetime', 'hidden_at' => 'datetime'];
     }
 
     public function student(): BelongsTo
@@ -97,9 +100,10 @@ class Issue extends Model
      * Who may post, reply and like in this issue's discussion: every student, plus the
      * staff member currently assigned to this issue. Other staff and admins can only read.
      */
-      public function canBeDiscussedBy(User $user): bool
+    public function canBeDiscussedBy(User $user): bool
     {
         return $this->isApproved()
+            && ! $this->isHidden()
             && ($user->isStudent() || ($user->isStaff() && $this->isAssignedTo($user)));
     }
 
@@ -122,7 +126,7 @@ class Issue extends Model
     /** Students may upvote other students' approved issues, never their own. */
     public function canBeUpvotedBy(User $user): bool
     {
-        return $this->isApproved() && $user->isStudent() && $this->student_id !== $user->id;
+        return $this->isApproved() && ! $this->isHidden() && $user->isStudent() && $this->student_id !== $user->id;
     }
 
     /** Highest priority first; when priorities tie, the earlier-submitted issue ranks higher. */
@@ -174,6 +178,24 @@ class Issue extends Model
     {
         return $query->where('approval_status', self::APPROVAL_REJECTED);
     }
+
+    /** Approved and not hidden: the issues that appear on the board, in rankings and in suggestions. */
+    public function scopeLive(Builder $query): Builder
+    {
+        return $query
+            ->where('approval_status', self::APPROVAL_APPROVED)
+            ->whereNull('hidden_at');
+    }
+
+    /** Feature 17: students and staff can report a visible post, but not their own. */
+    public function canBeReportedBy(User $user): bool
+    {
+        return ($user->isStudent() || $user->isStaff())
+            && $this->isApproved()
+            && ! $this->isHidden()
+            && $this->student_id !== $user->id;
+    }
+
     // Feature 3
 
     public function reopenRequests(): HasMany
@@ -254,6 +276,9 @@ class Issue extends Model
         if ($user->isAdmin()) {
             return $query;
         }
+
+        // Feature 17: hidden posts are for admins only.
+        $query->whereNull('hidden_at');
 
         if ($user->isStaff()) {
             return $query->whereHas('currentAssignment', function (Builder $assignment) use ($user) {

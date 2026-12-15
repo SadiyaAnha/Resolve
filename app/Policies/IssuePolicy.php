@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\ContentReport;
 use App\Models\Comment;
 use App\Models\Issue;
 use App\Models\User;
@@ -10,9 +11,16 @@ class IssuePolicy
 {
     public function view(User $user, Issue $issue): bool
     {
-        return $user->isAdmin()
-            || $issue->student_id === $user->id
-            || $issue->isAssignedTo($user);
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        // Feature 17: hidden posts are for admins only.
+        if ($issue->isHidden()) {
+            return false;
+        }
+
+        return $issue->student_id === $user->id || $issue->isAssignedTo($user);
     }
 
     public function create(User $user): bool
@@ -66,9 +74,16 @@ class IssuePolicy
         return $issue->canBeDiscussedBy($user);
     }
 
-    /** Only the person who wrote a comment can delete it. */
+    /** Only the person who wrote a comment can delete it, and not once it has been hidden. */
     public function deleteComment(User $user, Comment $comment): bool
     {
-        return $comment->user_id === $user->id;
+        return $comment->user_id === $user->id && ! $comment->isHidden();
+    }
+
+    /** Feature 17: report a post once. */
+    public function report(User $user, Issue $issue): bool
+    {
+        return $issue->canBeReportedBy($user)
+            && ! ContentReport::about($issue)->where('reporter_id', $user->id)->exists();
     }
 }

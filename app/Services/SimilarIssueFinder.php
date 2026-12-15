@@ -61,7 +61,7 @@ class SimilarIssueFinder
         $needed = min(self::MIN_SHARED, count($wanted));
 
         return Issue::query()
-            ->when(! $includeUnapproved, fn ($query) => $query->approved())
+            ->when(! $includeUnapproved, fn ($query) => $query->live())
             ->withCount('votes')
             ->when(! $includeResolved, fn ($query) => $query->where('status', '!=', Issue::STATUS_RESOLVED))
             ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
