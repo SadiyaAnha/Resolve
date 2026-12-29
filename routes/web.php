@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\IssueBoardController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueDraftController;
+use App\Http\Controllers\IssueFeedbackController;
 use App\Http\Controllers\IssueVoteController;
 use App\Http\Controllers\IssueStatusController;
 use App\Http\Controllers\NotificationController;
@@ -31,6 +33,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:student')
         ->name('issues.vote');
 
+    // Satisfaction feedback on resolved issues: any student rates once; the reporter may also comment.
+    Route::post('/issues/{issue}/feedback', [IssueFeedbackController::class, 'store'])
+        ->middleware(['role:student', 'throttle:20,1'])
+        ->name('issues.feedback.store');
+
     // Discussion thread under each issue. Everyone can read; students and the assigned staff can post.
     Route::get('/issues/{issue}/discussion', [DiscussionController::class, 'show'])->name('issues.discussion');
     Route::post('/issues/{issue}/comments', [DiscussionController::class, 'store'])
@@ -44,6 +51,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:student')->group(function () {
         Route::get('/issues/create', [IssueController::class, 'create'])->name('issues.create');
         Route::post('/issues', [IssueController::class, 'store'])->name('issues.store');
+
+        // Unfinished reports, listed beside the report form.
+        Route::post('/drafts', [IssueDraftController::class, 'store'])->name('issues.drafts.store');
+        Route::delete('/drafts/{draft}', [IssueDraftController::class, 'destroy'])
+            ->whereNumber('draft')
+            ->name('issues.drafts.destroy');
     });
     Route::get('/issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
 
@@ -62,6 +75,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/issues/{issue}/verify', [ResolutionReportController::class, 'verify'])
         ->middleware('role:admin')
         ->name('issues.verify');
+    Route::post('/issues/{issue}/report/reject', [ResolutionReportController::class, 'reject'])
+        ->middleware('role:admin')
+        ->name('issues.report.reject');
     Route::get('/issues/{issue}/evidence', [ResolutionReportController::class, 'evidence'])
         ->name('issues.evidence');
 

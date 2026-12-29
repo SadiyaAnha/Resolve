@@ -81,11 +81,24 @@ class IssueController extends Controller
         $issues = $user->isAdmin() ? $query->live()->byPriority()->paginate(15)->withQueryString() : $query->withCount('votes')->latest('id')->paginate(15)->withQueryString();
         if ($groupBy) $issues->setCollection($issues->getCollection()->sortBy(fn($issue)=>$issue->{$groupBy}?->name ?? 'Unspecified')->values());
         $groups = $groupBy ? $issues->getCollection()->groupBy(fn($issue)=>$issue->{$groupBy}?->name ?? 'Unspecified') : collect();
-        return view('issues.index', ['issues'=>$issues,'ranked'=>$user->isAdmin(),'groupBy'=>$groupBy,'groups'=>$groups]);
+        // Students: their resolved issues, where they can rate the fix and leave a comment.
+        $resolved = $user->isStudent()
+            ? Issue::where('student_id', $user->id)
+                ->where('status', Issue::STATUS_RESOLVED)
+                ->whereNull('hidden_at')
+                ->with(['student', 'feedback.user'])
+                ->latest('updated_at')
+                ->get()
+            : collect();
+
+        return view('issues.index', ['issues'=>$issues,'ranked'=>$user->isAdmin(),'groupBy'=>$groupBy,'groups'=>$groups,'resolved'=>$resolved]);
     }
 
+    /** The report form, filled in from a draft when ?draft= names one of the student's own. */
     public function create(Request $request, SimilarIssueFinder $similar): View
     {
+        $user = $request->user();
+
         // Feature 3: after a post that looked like existing issues, the form comes back with them listed.
         $matches = $request->session()->has('check_similar')
             ? $similar->find((string) old('title'), (string) old('description'), old('category_text'))
@@ -93,9 +106,19 @@ class IssueController extends Controller
 
         $myVotes = $matches->isEmpty()
             ? []
-            : IssueVote::where('user_id', $request->user()->id)->pluck('issue_id')->all();
+            : IssueVote::where('user_id', $user->id)->pluck('issue_id')->all();
 
-        return view('issues.create', ['similar' => $matches, 'myVotes' => $myVotes]);
+        // old('draft_id') keeps the draft linked after a validation error or the similar-issue check.
+        $draft = $request->filled('draft')
+            ? $user->issueDrafts()->findOrFail($request->integer('draft'))
+            : $user->issueDrafts()->find((int) old('draft_id'));
+
+        return view('issues.create', [
+            'similar' => $matches,
+            'myVotes' => $myVotes,
+            'draft' => $draft,
+            'drafts' => $user->issueDrafts()->latest('updated_at')->latest('id')->get(),
+        ]);
     }
 
     public function store(StoreIssueRequest $request, IssueReportingService $reporting, SimilarIssueFinder $similar): RedirectResponse
@@ -111,7 +134,7 @@ class IssueController extends Controller
             }
         }
 
-        $issue = $reporting->submit($request->user(), $data);
+        $issue = $reporting->submit($request->user(), $data, $request->integer('draft_id'));
 
         return redirect()
             ->route('issues.show', $issue)
@@ -123,15 +146,15 @@ class IssueController extends Controller
         $this->authorize('view', $issue);
 
         $user = $request->user();
-        $issue->load(['campus','building','floor','room','student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer', 'reviewer']);
+        $issue->load(['campus','building','floor','room','student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer', 'reviewer', 'feedback.user']);
         $issue->loadCount('votes');
 
         return view('issues.show', [
             'issue' => $issue,
             'nextStatuses' => $issue->nextStatusesFor($user),
             'voted' => $user->isStudent() && $issue->hasVoteFrom($user),
-            'priorityRank' => $issue->isApproved() && ! $issue->isHidden()
-                ? Issue::live()->byPriority()->pluck('id')->search($issue->id) + 1
+            'priorityRank' => $issue->isApproved() && ! $issue->isHidden() && ! $issue->isResolved()
+                ? Issue::live()->where('status', '!=', Issue::STATUS_RESOLVED)->byPriority()->pluck('id')->search($issue->id) + 1
                 : null,
             'staffMembers' => $user->isAdmin() ? $workload->staffWithLoad($issue) : collect(),
             // Feature 3: the admin's "possibly similar" list, only while the issue waits for approval.

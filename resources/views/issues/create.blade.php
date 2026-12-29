@@ -8,8 +8,12 @@
 
     @include('similar._suggestions', ['similar' => $similar, 'myVotes' => $myVotes])
 
-    <form method="POST" action="{{ route('issues.store') }}" class="form form-wide" novalidate>
-        @csrf
+    <div class="report-layout">
+        <form method="POST" action="{{ route('issues.store') }}" class="form form-wide" novalidate>
+            @csrf
+            @if ($draft)
+                <input type="hidden" name="draft_id" value="{{ $draft->id }}">
+            @endif
 
         {{-- Feature 3: once the student has seen the suggestions, posting again skips the check. --}}
         @if ($similar->isNotEmpty())
@@ -17,29 +21,35 @@
         @endif
 
         <label for="title">Title</label>
-        <input id="title" name="title" type="text" maxlength="120" value="{{ old('title') }}">
+        <input id="title" name="title" type="text" maxlength="120" value="{{ old('title', $draft?->title) }}">
         @error('title') <p class="field-error">{{ $message }}</p> @enderror
 
         <fieldset class="form-group"><legend>Location</legend>
-            <label for="campus_id">Campus</label><select id="campus_id" name="campus_id" required><option value="">Choose campus</option>@foreach(\App\Models\Campus::orderBy('name')->get() as $campus)<option value="{{ $campus->id }}" @selected(old('campus_id')==$campus->id)>{{ $campus->name }}</option>@endforeach</select>
+            <label for="campus_id">Campus</label><select id="campus_id" name="campus_id" required><option value="">Choose campus</option>@foreach(\App\Models\Campus::orderBy('name')->get() as $campus)<option value="{{ $campus->id }}" @selected(old('campus_id', $draft?->campus_id)==$campus->id)>{{ $campus->name }}</option>@endforeach</select>
             <label for="building_id">Building</label><select id="building_id" name="building_id" required disabled><option value="">Choose building</option></select>
             <label for="floor_id">Floor</label><select id="floor_id" name="floor_id" required disabled><option value="">Choose floor</option></select>
             <label for="room_id">Room</label><select id="room_id" name="room_id" required disabled><option value="">Choose room</option></select>
             @foreach(['campus_id','building_id','floor_id','room_id'] as $field) @error($field)<p class="field-error">{{ $message }}</p>@enderror @endforeach
         </fieldset>
-        <input type="hidden" name="location_details" value="{{ old('location_details') }}">
+        <input type="hidden" name="location_details" value="{{ old('location_details', $draft?->location_details) }}">
 
-        <label for="category_text">Category (optional)</label>
-        <input id="category_text" name="category_text" type="text" maxlength="60"
-               placeholder="For example: IT, electrical, cleanliness" value="{{ old('category_text') }}">
-        @error('category_text') <p class="field-error">{{ $message }}</p> @enderror
+            <label for="category_text">Category (optional)</label>
+            <input id="category_text" name="category_text" type="text" maxlength="60"
+                   placeholder="For example: IT, electrical, cleanliness" value="{{ old('category_text', $draft?->category_text) }}">
+            @error('category_text') <p class="field-error">{{ $message }}</p> @enderror
 
-        <label for="description">What is wrong?</label>
-        <textarea id="description" name="description" rows="6" maxlength="2000">{{ old('description') }}</textarea>
-        @error('description') <p class="field-error">{{ $message }}</p> @enderror
+            <label for="description">What is wrong?</label>
+            <textarea id="description" name="description" rows="6" maxlength="2000">{{ old('description', $draft?->description) }}</textarea>
+            @error('description') <p class="field-error">{{ $message }}</p> @enderror
 
-        <button type="submit" class="button">{{ $similar->isNotEmpty() ? 'Submit anyway, mine is different' : 'Submit issue' }}</button>
-    </form>
+            <div class="form-actions">
+                <button type="submit" class="button">{{ $similar->isNotEmpty() ? 'Submit anyway, mine is different' : 'Submit issue' }}</button>
+                <button type="submit" class="button button-quiet" formaction="{{ route('issues.drafts.store') }}">Save as draft</button>
+            </div>
+        </form>
+
+        @include('issues._drafts')
+    </div>
     <script>
     (() => {
         const fields = {
@@ -94,10 +104,10 @@
             document.getElementById(parent).addEventListener('change', () => load(parent));
         }
 
-        const oldCampus = @json(old('campus_id'));
-        const oldBuilding = @json(old('building_id'));
-        const oldFloor = @json(old('floor_id'));
-        const oldRoom = @json(old('room_id'));
+        const oldCampus = @json(old('campus_id', $draft?->campus_id));
+        const oldBuilding = @json(old('building_id', $draft?->building_id));
+        const oldFloor = @json(old('floor_id', $draft?->floor_id));
+        const oldRoom = @json(old('room_id', $draft?->room_id));
 
         async function restore() {
             if (!oldCampus) return;

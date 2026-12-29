@@ -104,6 +104,41 @@ class Issue extends Model
         return $this->hasMany(Comment::class);
     }
 
+    public function feedback(): HasMany
+    {
+        return $this->hasMany(IssueFeedback::class);
+    }
+
+    public function isResolved(): bool
+    {
+        return $this->status === self::STATUS_RESOLVED;
+    }
+
+    /** Any student may rate a resolved issue once. */
+    public function canBeRatedBy(User $user): bool
+    {
+        return $user->isStudent()
+            && $this->isResolved()
+            && ! $this->isHidden()
+            && ! $this->feedback()->where('user_id', $user->id)->exists();
+    }
+
+    /**
+     * Average rating per department (the issue's category), over resolved issues.
+     * Computed live, so it updates as soon as a rating is saved.
+     */
+    public static function departmentRatings(): \Illuminate\Support\Collection
+    {
+        return IssueFeedback::query()
+            ->join('issues', 'issues.id', '=', 'issue_feedback.issue_id')
+            ->whereNull('issues.hidden_at')
+            ->selectRaw("COALESCE(NULLIF(TRIM(issues.category_text), ''), 'Uncategorized') as department")
+            ->selectRaw('AVG(issue_feedback.rating) as average, COUNT(*) as ratings')
+            ->groupBy('department')
+            ->orderByDesc('average')
+            ->get();
+    }
+
     /**
      * Who may post, reply and like in this issue's discussion: every student, plus the
      * staff member currently assigned to this issue. Other staff and admins can only read.
@@ -112,6 +147,7 @@ class Issue extends Model
     {
         return $this->isApproved()
             && ! $this->isHidden()
+            && ! $this->isResolved()
             && ($user->isStudent() || ($user->isStaff() && $this->isAssignedTo($user)));
     }
 
@@ -134,7 +170,8 @@ class Issue extends Model
     /** Students may upvote other students' approved issues, never their own. */
     public function canBeUpvotedBy(User $user): bool
     {
-        return $this->isApproved() && ! $this->isHidden() && $user->isStudent() && $this->student_id !== $user->id;
+        return $this->isApproved() && ! $this->isHidden() && ! $this->isResolved()
+            && $user->isStudent() && $this->student_id !== $user->id;
     }
 
     /** Highest priority first; when priorities tie, the earlier-submitted issue ranks higher. */
