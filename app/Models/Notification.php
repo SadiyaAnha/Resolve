@@ -9,7 +9,7 @@ class Notification extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['user_id', 'issue_id', 'message'];
+    protected $fillable = ['user_id', 'issue_id', 'comment_id', 'message'];
 
     protected $attributes = ['is_read' => false];
 
@@ -26,6 +26,30 @@ class Notification extends Model
     public function issue(): BelongsTo
     {
         return $this->belongsTo(Issue::class);
+    }
+
+    /**
+     * Feature 19: where opening this notification leads for this user, or null when it leads nowhere.
+     *
+     * - About a comment: that comment in the discussion, unless the post itself is hidden.
+     * - About a post: the issue page, if the user may see it.
+     * - The post was deleted: nowhere.
+     */
+    public function destinationFor(User $user): ?string
+    {
+        $issue = $this->issue;
+
+        if ($issue === null) {
+            return null;
+        }
+
+        if ($this->comment_id !== null) {
+            return $issue->isApproved() && ! $issue->isHidden()
+                ? route('issues.discussion', $issue).'#comment-'.$this->comment_id
+                : null;
+        }
+
+        return $user->can('view', $issue) ? route('issues.show', $issue) : null;
     }
 
     public function markAsRead(): void
