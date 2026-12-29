@@ -40,6 +40,7 @@ class ModerationService
             $target->hidden_by = $admin->id;
             $target->hidden_reason = $reason;
             $target->save();
+            $this->notifications->hiddenContent($target);
 
             $this->markReviewed($report, ContentReport::STATUS_HIDDEN, $admin, $reason);
 

@@ -3,4 +3,5 @@
     <a href="{{ route('moderation.reports.index') }}" @class(['tab', 'active' => request()->routeIs('moderation.reports.*')])>
         Reports <span class="tab-count">{{ $pendingCount }}</span>
     </a>
+    <a href="{{ route('moderation.hidden.index') }}" @class(['tab', 'active' => request()->routeIs('moderation.hidden.*')])>Hidden</a>
 </nav>

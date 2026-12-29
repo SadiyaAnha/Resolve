@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class IssueAssignmentService
 {
-    public function __construct(private NotificationService $notifications)
+    public function __construct(private NotificationService $notifications, private SlaService $sla)
     {
     }
 
@@ -17,6 +17,7 @@ class IssueAssignmentService
         DB::transaction(function () use ($issue, $staff, $admin) {
             $previousStaff = $issue->currentAssignment?->staff;
 
+            $this->sla->markFirstResponse($issue);
             $issue->assignments()->create([
                 'staff_id' => $staff->id,
                 'assigned_by' => $admin->id,

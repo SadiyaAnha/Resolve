@@ -20,3 +20,10 @@ Route::middleware('role:admin')->prefix('moderation')->group(function () {
     Route::post('/reports/{report}/hide', [ModerationController::class, 'hide'])->whereNumber('report')->name('moderation.reports.hide');
     Route::post('/reports/{report}/ignore', [ModerationController::class, 'ignore'])->whereNumber('report')->name('moderation.reports.ignore');
 });
+Route::middleware('role:admin')->prefix('moderation')->group(function () {
+    Route::get('/hidden', [ModerationController::class, 'hidden'])->name('moderation.hidden.index');
+    Route::get('/hidden/posts/{issue}', [ModerationController::class, 'hiddenPost'])->whereNumber('issue')->name('moderation.hidden.posts.show');
+    Route::delete('/hidden/posts/{issue}', [ModerationController::class, 'deletePost'])->whereNumber('issue')->name('moderation.hidden.posts.delete');
+    Route::get('/hidden/comments/{comment}', [ModerationController::class, 'hiddenComment'])->whereNumber('comment')->name('moderation.hidden.comments.show');
+    Route::delete('/hidden/comments/{comment}', [ModerationController::class, 'deleteComment'])->whereNumber('comment')->name('moderation.hidden.comments.delete');
+});

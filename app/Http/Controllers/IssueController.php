@@ -52,8 +52,8 @@ class IssueController extends Controller
     //     $this->authorize('view', $issue);
 
     //     $user = $request->user();
-    //     // $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff']);
-    //     $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer']);
+    //     // $issue->load(['campus','building','floor','room','student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff']);
+    //     $issue->load(['campus','building','floor','room','student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer']);
     //     $issue->loadCount('votes');
 
     //     return view('issues.show', [
@@ -73,15 +73,15 @@ class IssueController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = Issue::visibleTo($user)->with(['student', 'currentAssignment.staff']);
-
-        // Admins see every approved issue ranked by priority (1 = most votes); pending ones are on the Approvals page.
-        // Students see all of their own issues. Staff see the ones assigned to them, newest first.
-        $issues = $user->isAdmin()
-            ? $query->live()->byPriority()->paginate(15)
-            : $query->withCount('votes')->latest('id')->paginate(15);
-
-        return view('issues.index', ['issues' => $issues, 'ranked' => $user->isAdmin()]);
+        $query = Issue::visibleTo($user)->with(['student', 'currentAssignment.staff','campus','building','floor','room']);
+        $groupBy = $user->isAdmin() && in_array($request->query('group_by'), ['campus','building','floor','room'], true) ? $request->query('group_by') : null;
+        if ($user->isAdmin()) {
+            foreach (['campus_id','building_id','floor_id','room_id'] as $field) if ($request->filled($field) && ctype_digit((string)$request->query($field))) $query->where($field,(int)$request->query($field));
+        }
+        $issues = $user->isAdmin() ? $query->live()->byPriority()->paginate(15)->withQueryString() : $query->withCount('votes')->latest('id')->paginate(15)->withQueryString();
+        if ($groupBy) $issues->setCollection($issues->getCollection()->sortBy(fn($issue)=>$issue->{$groupBy}?->name ?? 'Unspecified')->values());
+        $groups = $groupBy ? $issues->getCollection()->groupBy(fn($issue)=>$issue->{$groupBy}?->name ?? 'Unspecified') : collect();
+        return view('issues.index', ['issues'=>$issues,'ranked'=>$user->isAdmin(),'groupBy'=>$groupBy,'groups'=>$groups]);
     }
 
     public function create(Request $request, SimilarIssueFinder $similar): View
@@ -123,7 +123,7 @@ class IssueController extends Controller
         $this->authorize('view', $issue);
 
         $user = $request->user();
-        $issue->load(['student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer', 'reviewer']);
+        $issue->load(['campus','building','floor','room','student', 'currentAssignment.staff', 'statusHistories.changedBy', 'resolutionReport.staff', 'reopenRequests.requester', 'reopenRequests.reviewer', 'reviewer']);
         $issue->loadCount('votes');
 
         return view('issues.show', [
@@ -143,19 +143,23 @@ class IssueController extends Controller
 
 
 
-    /** Admin only, resolved issues only. Removes the issue and everything linked to it. */
-    public function destroy(Issue $issue): RedirectResponse
+    /** Admin only: removes resolved, rejected, or hidden issues and their linked records. */
+    public function destroy(Issue $issue, \App\Services\NotificationService $notifications): RedirectResponse
     {
         $this->authorize('delete', $issue);
 
         $id = $issue->id;
         $evidence = $issue->resolutionReport?->evidence_path;
+        $wasHidden = $issue->isHidden();
+        $author = $issue->student;
+        $admin = request()->user();
 
-        DB::transaction(function () use ($issue) {
+        DB::transaction(function () use ($issue, $notifications, $wasHidden, $author, $admin) {
             // Notifications only null their link on delete, so remove them explicitly.
             Notification::where('issue_id', $issue->id)->delete();
             // Status history, assignments and the report are removed by cascading foreign keys.
             $issue->delete();
+            if ($wasHidden) $notifications->deletedContent($admin, $author, 'post');
         });
 
         if ($evidence) {

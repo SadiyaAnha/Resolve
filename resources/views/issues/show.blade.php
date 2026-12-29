@@ -10,6 +10,7 @@
             @endif
             <h1>#{{ $issue->id }} {{ $issue->title }}</h1>
         </div>
+        @if(!$issue->isHidden())
         @can('delete', $issue)
             <form method="POST" action="{{ route('issues.destroy', $issue) }}"
                   onsubmit="return confirm('Delete issue #{{ $issue->id }} permanently? This removes it for every student and staff member and cannot be undone.');">
@@ -18,12 +19,13 @@
                 <button type="submit" class="button button-danger">Delete issue</button>
             </form>
         @endcan
+        @endif
     </div>
 
     @include('approval._banner', ['issue' => $issue])
     @include('moderation._hidden_banner', ['issue' => $issue])
 
-    @unless ($issue->isRejected())
+    @unless ($issue->isRejected() || $issue->isHidden())
         @php($currentStep = array_search($issue->status, \App\Models\Issue::STATUSES, true))
         <ol class="track" aria-label="Issue progress">
             @foreach (\App\Models\Issue::STATUSES as $step => $status)
@@ -40,18 +42,29 @@
             <section class="block">
                 <h2>Details</h2>
                 <dl class="facts">
-                    <dt>Location</dt><dd>{{ $issue->location_details }}</dd>
+                    <dt>Location</dt><dd>{{ $issue->locationBreadcrumb() }}</dd>
                     <dt>Priority</dt><dd>@if ($priorityRank) #{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span> @elseif ($issue->isRejected() || $issue->isHidden()) <span class="muted">Not ranked</span> @else <span class="muted">Ranked once approved</span> @endif</dd>
                     <dt>Category</dt><dd>{{ $issue->category_text ?: 'Not given' }}</dd>
                     <dt>Reported by</dt><dd>{{ $issue->student->name }}</dd>
                     <dt>Assigned to</dt><dd>{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</dd>
                 </dl>
                 <p class="description">{{ $issue->description }}</p>
-                @if ($issue->isApproved())
+                @if ($issue->isApproved() && ! $issue->isHidden())
                     <p class="discussion-cta"><a class="discussion-link" href="{{ route('issues.discussion', $issue) }}">Open the discussion</a></p>
                 @endif
             </section>
 
+            @if (!$issue->isHidden() && !$issue->isRejected() && $issue->status !== \App\Models\Issue::STATUS_RESOLVED)
+                <section class="block action"><h2>SLA deadlines</h2>
+                    @foreach (['Response'=>'response_due_at','Resolution'=>'resolution_due_at'] as $label=>$field)
+                        @php($due=$issue->{$field})
+                        <p><strong>{{ $label }}:</strong> @if($due) @if($label==='Response' && $issue->first_responded_at) Responded {{ $issue->first_responded_at->diffForHumans() }} @elseif($due->isPast()) <span class="tag tag-hidden">Overdue by {{ $due->diffForHumans(now(), ['parts'=>2]) }}</span> @else {{ $due->diffForHumans() }} remaining @endif @else Not configured @endif</p>
+                    @endforeach
+                    @if(auth()->user()->isAdmin() || auth()->user()->isStaff())
+                        <h3>Escalation audit</h3><ul>@forelse($issue->slaEscalations as $entry)<li>{{ ucfirst($entry->deadline_type) }} · level {{ $entry->level }} · {{ $entry->notified_at->format('j M Y, g:i a') }}</li>@empty<li class="muted">No escalations.</li>@endforelse</ul>
+                    @endif
+                </section>
+            @endif
             @include('approval._similar', ['issue' => $issue, 'similarIssues' => $similarIssues])
 
             @if ($issue->resolutionReport)

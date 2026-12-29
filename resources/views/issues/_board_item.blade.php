@@ -17,8 +17,9 @@
         <p class="board-text">{{ \Illuminate\Support\Str::limit($issue->description, 140) }}</p>
         <div class="board-meta">
             @include('partials.status', ['status' => $issue->status])
-            <span class="muted">{{ $issue->location_details }}</span>
+            <span class="muted">{{ $issue->locationBreadcrumb() }}</span>
             <span class="muted">· {{ $issue->student->name }} · {{ $issue->created_at->diffForHumans() }}</span>
+            @if($issue->status !== \App\Models\Issue::STATUS_RESOLVED && $issue->response_due_at && !$issue->isHidden())<span class="muted">Response SLA: {{ $issue->response_due_at->isPast() && !$issue->first_responded_at ? 'Overdue' : $issue->response_due_at->diffForHumans() }}</span>@endif
         </div>
         <a class="discussion-link" href="{{ route('issues.discussion', $issue) }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 1-1z"/></svg>

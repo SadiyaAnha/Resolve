@@ -26,7 +26,7 @@
 
         <div class="comment-actions">
             @php($liked = in_array($comment->id, $likedIds, true))
-            @if ($canDiscuss)
+            @if ($canDiscuss && ! $comment->isHidden())
                 <form method="POST" action="{{ route('comments.like', $comment) }}">
                     @csrf
                     <button type="submit" @class(['like', 'liked' => $liked]) aria-pressed="{{ $liked ? 'true' : 'false' }}">
@@ -60,7 +60,7 @@
                 ])
             @endif
 
-            @if ($comment->user_id === auth()->id())
+            @if ($comment->user_id === auth()->id() && ! $comment->isHidden())
                 <form method="POST" action="{{ route('comments.destroy', $comment) }}" class="comment-delete"
                       onsubmit="return confirm('Delete your comment{{ $comment->parent_id ? '' : ' and its replies' }}?');">
                     @csrf
