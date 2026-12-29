@@ -46,6 +46,23 @@ php artisan test
 ```
 
 
+## Report overlay and admin direct delete (Feature 19)
+
+- The Report button opens an overlay asking for a title (3 to 120 characters) and a description (10 to
+  1000 characters). Admins read both on the report, and on the hidden post or comment page.
+- "Your comment has been hidden" opens that comment in the discussion, unless the post is hidden too.
+  "Your post has been hidden" opens the hidden post. Notifications about deleted posts lead nowhere.
+- Admins have a three-dots menu next to every post on the All issues board, and next to the post and
+  every comment in a discussion. Delete asks for a reason (5 to 180 characters), which is sent to the
+  author. Deleting a comment also deletes its replies.
+
+## Direct contact (Feature 22)
+
+- Students can message any other student or staff member, from the Messages page or from a profile.
+- Staff can reply to students who wrote to them, but cannot start a conversation. Admins take no part.
+- Messages has an unread count. Opening a conversation marks the other person's messages as read.
+- Limitation: new messages appear when the page is loaded again; there is no live update.
+
 ## Location hierarchy
 
 Issue locations are stored as Campus → Building → Floor → Room foreign-key relationships.
