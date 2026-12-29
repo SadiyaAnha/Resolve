@@ -112,3 +112,6 @@ Route::middleware('auth')->group(base_path('routes/moderation.php'));
 
 // User profile. It has its own route file.
 Route::middleware('auth')->group(base_path('routes/profile.php'));
+
+// Feature 22: direct contact. It has its own route file.
+Route::middleware('auth')->group(base_path('routes/messages.php'));

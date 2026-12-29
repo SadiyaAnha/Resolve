@@ -56,4 +56,6 @@
             {{ $resolved->links('pagination::simple-default') }}
         @endif
     </section>
+
+    @includeWhen(auth()->user()->isAdmin(), 'moderation._delete_dialog')
 @endsection

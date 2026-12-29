@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Comment;
 use App\Models\ReopenRequest;
 use App\Models\Issue;
 use App\Models\Notification;
@@ -146,15 +147,21 @@ class NotificationService
 
     public function hiddenContent(\App\Models\Issue|\App\Models\Comment $target): void
     {
-        $author = $target instanceof Issue ? $target->student : $target->author;
-        if ($author) $this->sendStandalone($author, $target instanceof Issue ? 'Your post has been hidden.' : 'Your comment has been hidden.');
+        // Feature 19: linked to the post, and to the comment when it is one, so opening it leads there.
+        if ($target instanceof Issue) {
+            $this->send(collect([$target->student]), $target, 'Your post has been hidden.');
+        } else {
+            $this->send(collect([$target->author]), $target->issue, 'Your comment has been hidden.', $target);
+        }
     }
 
-    public function deletedContent(User $admin, User $author, string $kind): void
+    /** Feature 19 adds the reason, which is kept short enough to fit the 255 character message in full. */
+    public function deletedContent(User $admin, User $author, string $kind, ?string $reason = null): void
     {
-        $message = "A {$kind} was permanently deleted by an administrator.";
-        $this->sendStandalone($admin, $message);
-        if ($author->id !== $admin->id) $this->sendStandalone($author, "Your {$kind} was permanently deleted by an administrator.");
+        $ending = ' was permanently deleted by an administrator.'.($reason === null ? '' : " Reason: {$reason}");
+
+        $this->sendStandalone($admin, "A {$kind}{$ending}");
+        if ($author->id !== $admin->id) $this->sendStandalone($author, "Your {$kind}{$ending}");
     }
 
     public function sendStandalone(User $user, string $message): void
@@ -162,12 +169,13 @@ class NotificationService
         Notification::create(['user_id' => $user->id, 'issue_id' => null, 'message' => Str::limit($message, 250)]);
     }
 
-    private function send(Collection $users, Issue $issue, string $message): void
+    private function send(Collection $users, Issue $issue, string $message, ?Comment $comment = null): void
     {
         foreach ($users as $user) {
             Notification::create([
                 'user_id' => $user->id,
                 'issue_id' => $issue->id,
+                'comment_id' => $comment?->id,
                 'message' => $message,
             ]);
         }

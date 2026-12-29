@@ -28,4 +28,12 @@
     </div>
 
     @include('partials.vote', ['issue' => $issue, 'voted' => in_array($issue->id, $myVotes, true)])
+
+    @can('directDelete', $issue)
+        @include('moderation._admin_menu', [
+            'deleteUrl' => route('moderation.posts.destroy', $issue),
+            'what' => 'post',
+            'key' => 'post-'.$issue->id,
+        ])
+    @endcan
 </li>

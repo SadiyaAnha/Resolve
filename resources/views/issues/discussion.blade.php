@@ -15,6 +15,13 @@
                 <span>#{{ $issue->id }} {{ $issue->title }}</span>
             @endcan
         </div>
+        @can('directDelete', $issue)
+        @include('moderation._admin_menu', [
+            'deleteUrl' => route('moderation.posts.destroy', $issue),
+            'what' => 'post',
+            'key' => 'post-'.$issue->id,
+        ])
+    @endcan
         <p class="board-text">{{ $issue->description }}</p>
         <div class="board-meta">
             @include('partials.status', ['status' => $issue->status])
@@ -28,6 +35,7 @@
                 @include('moderation._report_button', [
                     'reportUrl' => route('issues.flag.store', $issue),
                     'what' => 'post',
+                    'key' => 'post-'.$issue->id,
                     'alreadyReported' => $issueReported,
                 ])
             </div>
@@ -68,4 +76,7 @@
             @endforeach
         @endif
     </section>
+
+    @includeWhen($canReport, 'moderation._report_dialog')
+    @includeWhen(auth()->user()->isAdmin(), 'moderation._delete_dialog')
 @endsection

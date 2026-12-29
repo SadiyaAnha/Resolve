@@ -42,6 +42,9 @@
                                 <span class="tag">Post</span>
                                 #{{ $report->issue->id }} {{ $report->issue->title }}
                             @endif
+                            @if ($report->title)
+                                <div class="muted">Problem: {{ $report->title }}</div>
+                            @endif
                         </td>
                         <td class="hide-small">
                             @include('profile._link', ['person' => $report->reporter])

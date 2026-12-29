@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContentReportController;
+use App\Http\Controllers\DirectDeleteController;
 use App\Http\Controllers\ModerationController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,4 +27,10 @@ Route::middleware('role:admin')->prefix('moderation')->group(function () {
     Route::delete('/hidden/posts/{issue}', [ModerationController::class, 'deletePost'])->whereNumber('issue')->name('moderation.hidden.posts.delete');
     Route::get('/hidden/comments/{comment}', [ModerationController::class, 'hiddenComment'])->whereNumber('comment')->name('moderation.hidden.comments.show');
     Route::delete('/hidden/comments/{comment}', [ModerationController::class, 'deleteComment'])->whereNumber('comment')->name('moderation.hidden.comments.delete');
+});
+
+// Feature 19: admins delete a post or comment directly, with a reason.
+Route::middleware('role:admin')->prefix('moderation')->group(function () {
+    Route::delete('/posts/{issue}', [DirectDeleteController::class, 'post'])->whereNumber('issue')->name('moderation.posts.destroy');
+    Route::delete('/comments/{comment}', [DirectDeleteController::class, 'comment'])->whereNumber('comment')->name('moderation.comments.destroy');
 });

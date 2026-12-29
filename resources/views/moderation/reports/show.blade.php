@@ -23,6 +23,8 @@
                     <dt>Reported</dt><dd>{{ $report->created_at->format('j M Y, g:i a') }}</dd>
                     <dt>About</dt><dd>A {{ $what }}</dd>
                 </dl>
+                <h3>What the reporter wrote</h3>
+                @include('moderation._report_details', ['report' => $report])
             </section>
 
             <section class="block">

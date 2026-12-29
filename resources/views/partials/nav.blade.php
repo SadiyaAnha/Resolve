@@ -17,16 +17,25 @@
                 @if ($pendingApprovalCount > 0)
                     <span class="count">{{ $pendingApprovalCount }}<span class="visually-hidden"> waiting</span></span>
                 @endif
+            </a>
             <a href="{{ route('moderation.reports.index') }}" @class(['active' => request()->routeIs('moderation.*')])>
                 Moderation
                 @if ($pendingReportCount > 0)
                     <span class="count">{{ $pendingReportCount }}<span class="visually-hidden"> waiting</span></span>
                 @endif
             </a>
-            </a>
         @endif
 
         <a href="{{ route('announcements.index') }}" @class(['active' => request()->routeIs('announcements.index')])>Announcements</a>
+
+        @unless ($currentUser->isAdmin())
+            <a href="{{ route('messages.index') }}" @class(['active' => request()->routeIs('messages.*')])>
+                Messages
+                @if ($unreadMessageCount > 0)
+                    <span class="count">{{ $unreadMessageCount }}<span class="visually-hidden"> unread</span></span>
+                @endif
+            </a>
+        @endunless
 
         <a href="{{ route('notifications.index') }}">
             Notifications
