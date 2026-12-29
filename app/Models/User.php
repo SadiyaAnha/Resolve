@@ -41,6 +41,17 @@ class User extends Authenticatable
         return $this->hasMany(Notification::class);
     }
 
+    /** Feature 22: direct messages. */
+    public function sentMessages(): HasMany
+    {
+        return $this->hasMany(DirectMessage::class, 'sender_id');
+    }
+
+    public function receivedMessages(): HasMany
+    {
+        return $this->hasMany(DirectMessage::class, 'recipient_id');
+    }
+
     public function hasRole(string $roleName): bool
     {
         return $this->role?->role_name === $roleName;
