@@ -56,6 +56,7 @@
                 @include('moderation._report_button', [
                     'reportUrl' => route('comments.flag.store', $comment),
                     'what' => 'comment',
+                    'key' => 'comment-'.$comment->id,
                     'alreadyReported' => in_array($comment->id, $reportedCommentIds, true),
                 ])
             @endif

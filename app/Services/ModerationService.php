@@ -15,14 +15,19 @@ class ModerationService
     {
     }
 
-    /** A student or staff member reports a post or a comment. The admins get a notification. */
-    public function report(User $reporter, Issue|Comment $target): ContentReport
+    /**
+     * A student or staff member reports a post or a comment. The admins get a notification.
+     * $details holds the title and description written in the report overlay.
+     */
+    public function report(User $reporter, Issue|Comment $target, array $details): ContentReport
     {
-        return DB::transaction(function () use ($reporter, $target) {
+        return DB::transaction(function () use ($reporter, $target, $details) {
             $report = ContentReport::create([
                 'reporter_id' => $reporter->id,
                 'issue_id' => $target instanceof Comment ? $target->issue_id : $target->id,
                 'comment_id' => $target instanceof Comment ? $target->id : null,
+                'title' => $details['title'],
+                'description' => $details['description'],
             ]);
 
             $this->notifications->contentReported($report);

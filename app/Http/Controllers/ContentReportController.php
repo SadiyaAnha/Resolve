@@ -2,31 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreContentReportRequest;
 use App\Models\Comment;
 use App\Models\Issue;
 use App\Services\ModerationService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
-/** Feature 17: the red Report button. Students and staff report a post or a comment. */
+/** Features 17 and 19: the report overlay. Access and input rules live in StoreContentReportRequest. */
 class ContentReportController extends Controller
 {
-    public function storeForIssue(Request $request, Issue $issue, ModerationService $moderation): RedirectResponse
+    public function storeForIssue(StoreContentReportRequest $request, Issue $issue, ModerationService $moderation): RedirectResponse
     {
-        $this->authorize('report', $issue);
-
-        $moderation->report($request->user(), $issue);
+        $moderation->report($request->user(), $issue, $request->validated());
 
         return redirect()
             ->route('issues.discussion', $issue)
             ->with('success', 'Thank you. Your report was sent to the admins.');
     }
 
-    public function storeForComment(Request $request, Comment $comment, ModerationService $moderation): RedirectResponse
+    public function storeForComment(StoreContentReportRequest $request, Comment $comment, ModerationService $moderation): RedirectResponse
     {
-        $this->authorize('report', $comment);
-
-        $moderation->report($request->user(), $comment);
+        $moderation->report($request->user(), $comment, $request->validated());
 
         return redirect()
             ->to(route('issues.discussion', $comment->issue_id).'#comment-'.$comment->id)
