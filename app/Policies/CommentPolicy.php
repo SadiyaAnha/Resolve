@@ -14,4 +14,10 @@ class CommentPolicy
         return $comment->canBeReportedBy($user)
             && ! ContentReport::about($comment)->where('reporter_id', $user->id)->exists();
     }
+
+    /** Feature 19: admins delete any comment directly. */
+    public function directDelete(User $user, Comment $comment): bool
+    {
+        return $user->isAdmin();
+    }
 }
