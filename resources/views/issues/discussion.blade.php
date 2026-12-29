@@ -28,6 +28,7 @@
                 @include('moderation._report_button', [
                     'reportUrl' => route('issues.flag.store', $issue),
                     'what' => 'post',
+                    'key' => 'post-'.$issue->id,
                     'alreadyReported' => $issueReported,
                 ])
             </div>
@@ -68,4 +69,6 @@
             @endforeach
         @endif
     </section>
+
+    @includeWhen($canReport, 'moderation._report_dialog')
 @endsection

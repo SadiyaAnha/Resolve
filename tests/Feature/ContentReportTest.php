@@ -13,6 +13,9 @@ class ContentReportTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** What the reporter writes in the overlay (Feature 19). */
+    private const DETAILS = ['title' => 'Fake issue', 'description' => 'This room does not even exist on campus.'];
+
     private User $admin;
     private User $author;   // wrote the post and the comment
     private User $student;  // reports things
@@ -59,7 +62,7 @@ class ContentReportTest extends TestCase
     public function test_a_student_can_report_a_post_and_the_admins_are_notified(): void
     {
         $this->actingAs($this->student)
-            ->post(route('issues.flag.store', $this->issue))
+            ->post(route('issues.flag.store', $this->issue), self::DETAILS)
             ->assertRedirect(route('issues.discussion', $this->issue));
 
         $this->assertDatabaseHas('content_reports', [
@@ -73,7 +76,7 @@ class ContentReportTest extends TestCase
 
     public function test_staff_can_report_a_post(): void
     {
-        $this->actingAs($this->staff)->post(route('issues.flag.store', $this->issue))->assertRedirect();
+        $this->actingAs($this->staff)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertRedirect();
 
         $this->assertSame(1, ContentReport::count());
     }
@@ -83,7 +86,7 @@ class ContentReportTest extends TestCase
         $comment = $this->comment();
 
         $this->actingAs($this->staff)
-            ->post(route('comments.flag.store', $comment))
+            ->post(route('comments.flag.store', $comment), self::DETAILS)
             ->assertRedirect();
 
         $this->assertDatabaseHas('content_reports', [
@@ -98,30 +101,30 @@ class ContentReportTest extends TestCase
     {
         $comment = $this->comment();
 
-        $this->actingAs($this->author)->post(route('issues.flag.store', $this->issue))->assertForbidden();
-        $this->actingAs($this->author)->post(route('comments.flag.store', $comment))->assertForbidden();
+        $this->actingAs($this->author)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertForbidden();
+        $this->actingAs($this->author)->post(route('comments.flag.store', $comment), self::DETAILS)->assertForbidden();
 
         $this->assertSame(0, ContentReport::count());
     }
 
     public function test_each_item_can_only_be_reported_once_by_the_same_person(): void
     {
-        $this->actingAs($this->student)->post(route('issues.flag.store', $this->issue))->assertRedirect();
-        $this->actingAs($this->student)->post(route('issues.flag.store', $this->issue))->assertForbidden();
+        $this->actingAs($this->student)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertRedirect();
+        $this->actingAs($this->student)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertForbidden();
 
         $this->assertSame(1, ContentReport::count());
 
         // Someone else can still report it.
-        $this->actingAs($this->staff)->post(route('issues.flag.store', $this->issue))->assertRedirect();
+        $this->actingAs($this->staff)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertRedirect();
         $this->assertSame(2, ContentReport::count());
     }
 
     public function test_admins_and_guests_cannot_report(): void
     {
-        $this->actingAs($this->admin)->post(route('issues.flag.store', $this->issue))->assertForbidden();
+        $this->actingAs($this->admin)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertForbidden();
 
         auth()->logout();
-        $this->post(route('issues.flag.store', $this->issue))->assertRedirect(route('login'));
+        $this->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertRedirect(route('login'));
     }
 
     public function test_pending_and_hidden_posts_cannot_be_reported(): void
@@ -129,8 +132,8 @@ class ContentReportTest extends TestCase
         $pending = Issue::factory()->pendingApproval()->create();
         $hidden = Issue::factory()->create(); $hidden->forceFill(['hidden_at' => now(), 'hidden_reason' => 'Already hidden.'])->save();
 
-        $this->actingAs($this->student)->post(route('issues.flag.store', $pending))->assertForbidden();
-        $this->actingAs($this->student)->post(route('issues.flag.store', $hidden))->assertForbidden();
+        $this->actingAs($this->student)->post(route('issues.flag.store', $pending), self::DETAILS)->assertForbidden();
+        $this->actingAs($this->student)->post(route('issues.flag.store', $hidden), self::DETAILS)->assertForbidden();
     }
 
     public function test_the_discussion_page_shows_report_buttons_to_students_and_staff_only(): void
@@ -341,7 +344,7 @@ class ContentReportTest extends TestCase
         $this->actingAs($this->student)->get(route('issues.discussion', $this->issue))->assertOk();
 
         // The same person cannot report it again.
-        $this->actingAs($this->student)->post(route('issues.flag.store', $this->issue))->assertForbidden();
+        $this->actingAs($this->student)->post(route('issues.flag.store', $this->issue), self::DETAILS)->assertForbidden();
     }
 
     public function test_a_report_can_only_be_decided_once(): void

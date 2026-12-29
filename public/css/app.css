@@ -566,7 +566,6 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 /* Feature 17: report moderation */
 .button-report { background: var(--danger); border-color: var(--danger); color: #fff; }
 .button-report:hover { background: #8f2a20; border-color: #8f2a20; color: #fff; }
-.report-form { display: inline; margin: 0; }
 .post-report { margin-top: 12px; }
 .tabs-small { margin-top: -4px; }
 .tabs-small .tab { padding: 5px 14px; font-size: 0.9rem; }
