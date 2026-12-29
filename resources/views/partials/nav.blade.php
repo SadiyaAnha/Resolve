@@ -28,6 +28,15 @@
 
         <a href="{{ route('announcements.index') }}" @class(['active' => request()->routeIs('announcements.index')])>Announcements</a>
 
+        @unless ($currentUser->isAdmin())
+            <a href="{{ route('messages.index') }}" @class(['active' => request()->routeIs('messages.*')])>
+                Messages
+                @if ($unreadMessageCount > 0)
+                    <span class="count">{{ $unreadMessageCount }}<span class="visually-hidden"> unread</span></span>
+                @endif
+            </a>
+        @endunless
+
         <a href="{{ route('notifications.index') }}">
             Notifications
             @if ($unreadCount > 0)
