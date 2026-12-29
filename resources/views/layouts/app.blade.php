@@ -6,6 +6,7 @@
     <title>@yield('title', 'Home') · Resolve</title>
     <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <script src="{{ asset('js/overlays.js') }}" defer></script>
 </head>
 <body>
     @auth
