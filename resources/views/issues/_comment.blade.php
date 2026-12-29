@@ -79,4 +79,12 @@
             </div>
         @endif
     </div>
+
+    @can('directDelete', $comment)
+        @include('moderation._admin_menu', [
+            'deleteUrl' => route('moderation.comments.destroy', $comment),
+            'what' => 'comment',
+            'key' => 'comment-'.$comment->id,
+        ])
+    @endcan
 </article>

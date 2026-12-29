@@ -585,6 +585,18 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 .overlay h2 { margin-bottom: 4px; }
 .overlay .muted { margin: 0 0 12px; }
 
+/* Feature 19: the admin's three-dots menu */
+.menu { position: relative; flex: none; }
+.menu summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--muted); font-size: 1.3rem; font-weight: 700; line-height: 1; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary:hover, .menu[open] summary { background: var(--baby); color: var(--dark); }
+.menu-items { position: absolute; z-index: 10; top: 100%; right: 0; min-width: 120px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow); }
+.menu-item { width: 100%; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--danger); font: 600 0.92rem var(--font); text-align: left; cursor: pointer; }
+.menu-item:hover { background: #fdecea; }
+.discussion-issue { position: relative; }
+.discussion-issue > .menu { position: absolute; top: 16px; right: 16px; }
+.discussion-issue > .board-title { padding-right: 40px; }
+
 /* Feedback and satisfaction ratings */
 .board-resolved { opacity: 1; }
 .feedback { margin-top: 10px; display: grid; gap: 8px; }
