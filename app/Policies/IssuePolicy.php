@@ -62,6 +62,12 @@ class IssuePolicy
         return $issue->canBeDeletedBy($user);
     }
 
+    /** Feature 19: admins delete any published post directly. Waiting and rejected posts belong to the Approvals page. */
+    public function directDelete(User $user, Issue $issue): bool
+    {
+        return $user->isAdmin() && $issue->isApproved();
+    }
+
     public function upvote(User $user, Issue $issue): bool
     {
         return $issue->canBeUpvotedBy($user);
