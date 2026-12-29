@@ -586,7 +586,7 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 .overlay .muted { margin: 0 0 12px; }
 
 /* Feature 19: the admin's three-dots menu */
-.menu { position: relative; flex: none; }
+.menu { position: relative; flex: none; align-self: flex-start; }
 .menu summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--muted); font-size: 1.3rem; font-weight: 700; line-height: 1; cursor: pointer; list-style: none; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary:hover, .menu[open] summary { background: var(--baby); color: var(--dark); }
