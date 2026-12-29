@@ -26,7 +26,7 @@
                 @foreach ($staff as $member)
                     <tr>
                         <td>
-                            {{ $member->name }}
+                            @include('profile._link', ['person' => $member])
                             @if ($member->is_suggested)
                                 <span class="tag tag-staff">Suggested</span>
                             @endif

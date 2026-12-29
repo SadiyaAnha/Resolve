@@ -18,7 +18,7 @@
             <section class="block">
                 <h2>Report details</h2>
                 <dl class="facts">
-                    <dt>Reported by</dt><dd>{{ $report->reporter->name }}</dd>
+                    <dt>Reported by</dt><dd>@include('profile._link', ['person' => $report->reporter])</dd>
                     <dt>Their role</dt><dd>{{ ucfirst($report->reporter->role->role_name) }}</dd>
                     <dt>Reported</dt><dd>{{ $report->created_at->format('j M Y, g:i a') }}</dd>
                     <dt>About</dt><dd>A {{ $what }}</dd>
@@ -28,7 +28,7 @@
             <section class="block">
                 @if ($report->isAboutComment())
                     <h2>Reported comment @if ($target->isHidden()) <span class="tag tag-hidden">Hidden</span> @endif</h2>
-                    <p class="muted">By {{ $target->author->name }} ({{ ucfirst($target->author->role->role_name) }}), {{ $target->created_at->format('j M Y, g:i a') }}</p>
+                    <p class="muted">By @include('profile._link', ['person' => $target->author]) ({{ ucfirst($target->author->role->role_name) }}), {{ $target->created_at->format('j M Y, g:i a') }}</p>
                     <p class="comment-body">{{ $target->body }}</p>
                 @else
                     <h2>Reported post @if ($target->isHidden()) <span class="tag tag-hidden">Hidden</span> @endif</h2>

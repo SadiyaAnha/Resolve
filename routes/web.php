@@ -93,3 +93,6 @@ Route::middleware('auth')->group(base_path('routes/similar.php'));
 
 // Feature 17: report moderation. It has its own route file.
 Route::middleware('auth')->group(base_path('routes/moderation.php'));
+
+// User profile. It has its own route file.
+Route::middleware('auth')->group(base_path('routes/profile.php'));
