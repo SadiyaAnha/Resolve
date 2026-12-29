@@ -14,7 +14,7 @@ class ContentReport extends Model
     public const STATUS_IGNORED = 'Ignored';   // the admin decided to leave it
 
     // Status and review fields are left out on purpose, so form input can never set them.
-    protected $fillable = ['reporter_id', 'issue_id', 'comment_id'];
+    protected $fillable = ['reporter_id', 'issue_id', 'comment_id', 'title', 'description'];
 
     protected $attributes = ['status' => self::STATUS_PENDING];
 
