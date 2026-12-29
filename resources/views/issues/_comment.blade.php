@@ -5,7 +5,7 @@
     <div class="avatar" aria-hidden="true">{{ strtoupper(mb_substr($author->name, 0, 1)) }}</div>
     <div class="comment-main">
         <header class="comment-head">
-            <strong>{{ $author->name }}</strong>
+            <strong>@include('profile._link', ['person' => $author])</strong>
             @if ($isAssignedStaff)
                 <span class="tag tag-staff">Assigned staff</span>
             @elseif ($author->id === $issue->student_id)

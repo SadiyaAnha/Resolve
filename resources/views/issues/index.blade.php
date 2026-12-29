@@ -78,8 +78,8 @@
                                 <span class="muted">—</span>
                             @endif
                         </td>
-                        <td class="hide-small">{{ $issue->student->name }}</td>
-                        <td class="hide-small">{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</td>
+                        <td class="hide-small">@include('profile._link', ['person' => $issue->student])</td>
+                        <td class="hide-small">@if ($issue->currentAssignment) @include('profile._link', ['person' => $issue->currentAssignment->staff]) @else Not assigned @endif</td>
                         @if (auth()->user()->isAdmin())
                             <td class="row-actions">
                                 @can('delete', $issue)

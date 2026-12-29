@@ -37,7 +37,7 @@
     </nav>
 
     <div class="account">
-        <span>{{ $currentUser->name }} ({{ $currentUser->role->role_name }})</span>
+        <span>@include('profile._link', ['person' => $currentUser]) ({{ $currentUser->role->role_name }})</span>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="link-button">Log out</button>

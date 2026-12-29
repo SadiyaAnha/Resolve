@@ -44,7 +44,7 @@
                             @endif
                         </td>
                         <td class="hide-small">
-                            {{ $report->reporter->name }}
+                            @include('profile._link', ['person' => $report->reporter])
                             <div class="muted">{{ ucfirst($report->reporter->role->role_name) }}</div>
                         </td>
                         <td>

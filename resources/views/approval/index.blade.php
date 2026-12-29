@@ -38,7 +38,7 @@
                             <a href="{{ route('issues.show', $issue) }}">#{{ $issue->id }} {{ $issue->title }}</a>
                             <div class="muted">{{ $issue->location_details }}</div>
                         </td>
-                        <td class="hide-small">{{ $issue->student->name }}</td>
+                        <td class="hide-small">@include('profile._link', ['person' => $issue->student])</td>
                         <td>
                             @if ($tab === 'rejected')
                                 {{ $issue->review_note }}

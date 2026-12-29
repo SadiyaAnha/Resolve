@@ -18,8 +18,8 @@
         <p class="board-text">{{ $issue->description }}</p>
         <div class="board-meta">
             @include('partials.status', ['status' => $issue->status])
-            <span class="muted">{{ $issue->locationBreadcrumb() }} · reported by {{ $issue->student->name }}</span>
-            <span class="muted">· {{ $issue->currentAssignment ? 'Assigned to '.$issue->currentAssignment->staff->name : 'Not assigned yet' }}</span>
+            <span class="muted">{{ $issue->locationBreadcrumb() }} · reported by @include('profile._link', ['person' => $issue->student])</span>
+            <span class="muted">· @if ($issue->currentAssignment) Assigned to @include('profile._link', ['person' => $issue->currentAssignment->staff]) @else Not assigned yet @endif</span>
         </div>
 
         {{-- Feature 17: report this post. --}}
