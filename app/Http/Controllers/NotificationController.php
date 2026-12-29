@@ -12,7 +12,7 @@ class NotificationController extends Controller
     {
         $notifications = $request->user()
             ->notifications()
-            ->with('issue')
+            ->with('issue.currentAssignment')
             ->latest('id')
             ->paginate(20);
 
@@ -25,8 +25,9 @@ class NotificationController extends Controller
         $record = $request->user()->notifications()->with('issue')->findOrFail($notification);
         $record->markAsRead();
 
-        if ($record->issue && $request->user()->can('view', $record->issue)) {
-            return redirect()->route('issues.show', $record->issue);
+        // Feature 19: the notification itself knows where it leads.
+        if ($destination = $record->destinationFor($request->user())) {
+            return redirect()->to($destination);
         }
 
         return redirect()
