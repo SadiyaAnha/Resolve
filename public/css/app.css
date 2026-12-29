@@ -597,6 +597,19 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 .discussion-issue > .menu { position: absolute; top: 16px; right: 16px; }
 .discussion-issue > .board-title { padding-right: 40px; }
 
+/* Feature 22: direct messages */
+.people-search { display: flex; flex-wrap: wrap; gap: 10px; }
+.people-search input { flex: 1; min-width: 200px; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font: inherit; }
+.people { margin: 16px 0 0; padding: 0; list-style: none; }
+.people li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.conversations a { color: var(--dark); font-weight: 600; }
+.conversations li > .muted { flex: none; }
+.chat { display: flex; flex-direction: column; gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; }
+.chat-message { align-self: flex-start; max-width: 75%; padding: 10px 14px; border-radius: var(--radius); background: var(--board); }
+.chat-message.mine { align-self: flex-end; background: var(--baby-strong); }
+.chat-message p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-message time { font-size: 0.78rem; }
+
 /* Feedback and satisfaction ratings */
 .board-resolved { opacity: 1; }
 .feedback { margin-top: 10px; display: grid; gap: 8px; }
