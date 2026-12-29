@@ -43,13 +43,13 @@
                 <h2>Details</h2>
                 <dl class="facts">
                     <dt>Location</dt><dd>{{ $issue->locationBreadcrumb() }}</dd>
-                    <dt>Priority</dt><dd>@if ($priorityRank) #{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span> @elseif ($issue->isRejected() || $issue->isHidden()) <span class="muted">Not ranked</span> @else <span class="muted">Ranked once approved</span> @endif</dd>
+                    <dt>Priority</dt><dd>@if ($priorityRank) #{{ $priorityRank }} <span class="muted">({{ $issue->votes_count }} {{ \Illuminate\Support\Str::plural('vote', $issue->votes_count) }})</span> @elseif ($issue->isRejected() || $issue->isHidden() || $issue->isResolved()) <span class="muted">Not ranked</span> @else <span class="muted">Ranked once approved</span> @endif</dd>
                     <dt>Category</dt><dd>{{ $issue->category_text ?: 'Not given' }}</dd>
                     <dt>Reported by</dt><dd>{{ $issue->student->name }}</dd>
                     <dt>Assigned to</dt><dd>{{ $issue->currentAssignment?->staff->name ?? 'Not assigned' }}</dd>
                 </dl>
                 <p class="description">{{ $issue->description }}</p>
-                @if ($issue->isApproved() && ! $issue->isHidden())
+                @if ($issue->isApproved() && ! $issue->isHidden() && ! $issue->isResolved())
                     <p class="discussion-cta"><a class="discussion-link" href="{{ route('issues.discussion', $issue) }}">Open the discussion</a></p>
                 @endif
             </section>
@@ -88,15 +88,30 @@
                     </a>
 
                     @can('verify', $issue)
-                        <form method="POST" action="{{ route('issues.verify', $issue) }}" class="verify-form">
-                            @csrf
-                            <button type="submit" class="button button-success">Verify and resolve</button>
-                        </form>
+                        <div class="verify-form">
+                            <form method="POST" action="{{ route('issues.verify', $issue) }}">
+                                @csrf
+                                <button type="submit" class="button button-success">Verify and resolve</button>
+                            </form>
+                            <form method="POST" action="{{ route('issues.report.reject', $issue) }}"
+                                  onsubmit="return confirm('Mark as not completed? The staff report will be removed and the issue goes back to In Progress.');">
+                                @csrf
+                                <button type="submit" class="button button-danger">Not completed</button>
+                            </form>
+                        </div>
                     @endcan
                 </section>
             @endif
 
             @include('reopen._history', ['issue' => $issue])
+
+            @if ($issue->isResolved())
+                <section class="block">
+                    <h2>Feedback</h2>
+                    @include('issues._feedback', ['formKey' => 'show'])
+                </section>
+            @endif
+
             <section class="block">
                 <h2>History</h2>
                 <ul class="history">

@@ -17,7 +17,7 @@
     </p>
 
     @if ($top->isEmpty())
-        <p class="empty">No issues have been reported yet.</p>
+        <p class="empty">No open issues right now.</p>
     @else
         <section class="board-section">
             <h2>Top priority</h2>
@@ -42,4 +42,18 @@
             @endif
         </section>
     @endif
+
+    <section class="board-section">
+        <h2>All resolved <span class="muted">· most recently resolved first</span></h2>
+        @if ($resolved->isEmpty())
+            <p class="empty">No issues have been resolved yet.</p>
+        @else
+            <ul class="board">
+                @foreach ($resolved as $issue)
+                    @include('issues._resolved_item')
+                @endforeach
+            </ul>
+            {{ $resolved->links('pagination::simple-default') }}
+        @endif
+    </section>
 @endsection

@@ -31,6 +31,11 @@ class User extends Authenticatable
         return $this->hasMany(Issue::class, 'student_id');
     }
 
+    public function issueDrafts(): HasMany
+    {
+        return $this->hasMany(IssueDraft::class, 'student_id');
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class);

@@ -72,6 +72,11 @@ class IssuePolicy
         return $issue->canBeDiscussedBy($user);
     }
 
+    public function rate(User $user, Issue $issue): bool
+    {
+        return $issue->canBeRatedBy($user);
+    }
+
     /** Only the person who wrote a comment can delete it, and not once it has been hidden. */
     public function deleteComment(User $user, Comment $comment): bool
     {
