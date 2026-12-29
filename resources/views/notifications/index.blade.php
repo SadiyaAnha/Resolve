@@ -26,11 +26,13 @@
                             @unless ($notification->is_read) (unread) @endunless
                         </div>
                     </div>
-                    @if ($notification->issue_id)
+                    @if ($notification->destinationFor(auth()->user()))
                         <form method="POST" action="{{ route('notifications.open', $notification->id) }}">
                             @csrf
                             <button type="submit" class="button button-quiet">Open</button>
                         </form>
+                    @elseif ($notification->issue_id)
+                        <span class="muted">No longer available</span>
                     @endif
                 </li>
             @endforeach
