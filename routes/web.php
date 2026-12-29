@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\IssueBoardController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueDraftController;
 use App\Http\Controllers\IssueFeedbackController;
 use App\Http\Controllers\IssueVoteController;
 use App\Http\Controllers\IssueStatusController;
@@ -48,6 +49,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:student')->group(function () {
         Route::get('/issues/create', [IssueController::class, 'create'])->name('issues.create');
         Route::post('/issues', [IssueController::class, 'store'])->name('issues.store');
+
+        // Unfinished reports, listed beside the report form.
+        Route::post('/drafts', [IssueDraftController::class, 'store'])->name('issues.drafts.store');
+        Route::delete('/drafts/{draft}', [IssueDraftController::class, 'destroy'])
+            ->whereNumber('draft')
+            ->name('issues.drafts.destroy');
     });
     Route::get('/issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
 

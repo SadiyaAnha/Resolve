@@ -38,14 +38,22 @@ class IssueController extends Controller
         return view('issues.index', ['issues' => $issues, 'ranked' => $user->isAdmin(), 'resolved' => $resolved]);
     }
 
-    public function create(): View
+    /** The report form, filled in from a draft when ?draft= names one of the student's own. */
+    public function create(Request $request): View
     {
-        return view('issues.create');
+        $user = $request->user();
+
+        return view('issues.create', [
+            'draft' => $request->filled('draft')
+                ? $user->issueDrafts()->findOrFail($request->integer('draft'))
+                : null,
+            'drafts' => $user->issueDrafts()->latest('updated_at')->latest('id')->get(),
+        ]);
     }
 
     public function store(StoreIssueRequest $request, IssueReportingService $reporting): RedirectResponse
     {
-        $issue = $reporting->submit($request->user(), $request->validated());
+        $issue = $reporting->submit($request->user(), $request->validated(), $request->integer('draft_id'));
 
         return redirect()
             ->route('issues.show', $issue)

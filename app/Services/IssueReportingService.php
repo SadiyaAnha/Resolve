@@ -12,10 +12,10 @@ class IssueReportingService
     {
     }
 
-    /** Saves the issue, its first history row and its notifications together. */
-    public function submit(User $student, array $data): Issue
+    /** Saves the issue, its first history row and its notifications together, and removes the draft it came from. */
+    public function submit(User $student, array $data, ?int $draftId = null): Issue
     {
-        return DB::transaction(function () use ($student, $data) {
+        return DB::transaction(function () use ($student, $data, $draftId) {
             $issue = $student->submittedIssues()->create($data);
 
             $issue->statusHistories()->create([
@@ -26,6 +26,10 @@ class IssueReportingService
             ]);
 
             $this->notifications->issueSubmitted($issue);
+
+            if ($draftId) {
+                $student->issueDrafts()->whereKey($draftId)->delete();
+            }
 
             return $issue;
         });

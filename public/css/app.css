@@ -540,3 +540,21 @@ button.like:hover { border-color: var(--mid); color: var(--mid); }
 .star-input .star-row label:hover, .star-input .star-row label:hover ~ label { color: #f5a524; }
 .star-input input:focus-visible + label { outline: 2px solid #f5a524; border-radius: 4px; }
 .dept-ratings { margin-bottom: 16px; }
+
+/* Report form with the drafts panel on its right */
+.report-layout { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.form .form-actions .button { margin-top: 0; }
+.drafts { padding: 24px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+.drafts > .muted { margin: 0; }
+.draft { position: relative; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.draft summary { display: flex; align-items: center; min-height: 64px; padding: 10px 14px; border-radius: var(--radius-sm); cursor: pointer; list-style: none; }
+.draft summary::-webkit-details-marker { display: none; }
+.draft summary:hover { background: var(--board); }
+.draft summary:focus-visible { outline-offset: -3px; }
+.draft-title { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.draft[open] .draft-title { filter: blur(4px); opacity: 0.6; }
+/* Clicks between the buttons fall through to the title, which closes the draft again. */
+.draft-actions { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+.draft-actions .button { padding: 6px 12px; font-size: 0.9rem; pointer-events: auto; }
+@media (max-width: 860px) { .report-layout { grid-template-columns: minmax(0, 1fr); } }
