@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Models\Comment;
 use App\Models\ContentReport;
 use App\Models\Issue;
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
-/** Feature 17: filing reports, and the admin's decision on them. */
+/** Features 17 to 19: filing reports, the admin's decision on them, and deleting posts and comments. */
 class ModerationService
 {
     public function __construct(private NotificationService $notifications)
@@ -61,6 +63,38 @@ class ModerationService
     public function ignore(ContentReport $report, User $admin, string $reason): void
     {
         $this->markReviewed($report, ContentReport::STATUS_IGNORED, $admin, $reason);
+    }
+
+    /** Deletes a post with everything under it, and tells its author and the admin. Nothing is left to link to. */
+    public function deletePost(Issue $issue, User $admin, ?string $reason = null): void
+    {
+        $author = $issue->student;
+        $evidence = $issue->resolutionReport?->evidence_path;
+
+        DB::transaction(function () use ($issue, $admin, $author, $reason) {
+            // Deleting an issue only clears the link on its notifications, so remove them explicitly.
+            Notification::where('issue_id', $issue->id)->delete();
+            $issue->delete();
+            $this->notifications->deletedContent($admin, $author, 'post', $reason);
+        });
+
+        if ($evidence) {
+            Storage::disk('local')->delete($evidence);
+        }
+    }
+
+    /** Deletes a comment and its replies, and tells its author and the admin. */
+    public function deleteComment(Comment $comment, User $admin, ?string $reason = null): void
+    {
+        $author = $comment->author;
+
+        DB::transaction(function () use ($comment, $admin, $author, $reason) {
+            // Earlier notifications about these comments stay readable but no longer lead anywhere.
+            $removed = $comment->replies()->pluck('id')->push($comment->id);
+            Notification::whereIn('comment_id', $removed)->update(['issue_id' => null]);
+            $comment->delete();
+            $this->notifications->deletedContent($admin, $author, 'comment', $reason);
+        });
     }
 
     private function markReviewed(ContentReport $report, string $decision, User $admin, string $reason): void

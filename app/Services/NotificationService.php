@@ -155,11 +155,13 @@ class NotificationService
         }
     }
 
-    public function deletedContent(User $admin, User $author, string $kind): void
+    /** Feature 19 adds the reason, which is kept short enough to fit the 255 character message in full. */
+    public function deletedContent(User $admin, User $author, string $kind, ?string $reason = null): void
     {
-        $message = "A {$kind} was permanently deleted by an administrator.";
-        $this->sendStandalone($admin, $message);
-        if ($author->id !== $admin->id) $this->sendStandalone($author, "Your {$kind} was permanently deleted by an administrator.");
+        $ending = ' was permanently deleted by an administrator.'.($reason === null ? '' : " Reason: {$reason}");
+
+        $this->sendStandalone($admin, "A {$kind}{$ending}");
+        if ($author->id !== $admin->id) $this->sendStandalone($author, "Your {$kind}{$ending}");
     }
 
     public function sendStandalone(User $user, string $message): void
