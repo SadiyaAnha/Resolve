@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class IssueReportingService
 {
-    public function __construct(private NotificationService $notifications)
+    public function __construct(private NotificationService $notifications, private SlaService $sla)
     {
     }
 
@@ -16,7 +16,12 @@ class IssueReportingService
     public function submit(User $student, array $data): Issue
     {
         return DB::transaction(function () use ($student, $data) {
+            if (!empty($data['room_id'])) {
+                $room=\App\Models\Room::with('floor.building.campus')->findOrFail($data['room_id']);
+                $data['location_details']=collect([$room->floor->building->campus->name,$room->floor->building->name,$room->floor->name,$room->name])->implode(' › ');
+            }
             $issue = $student->submittedIssues()->create($data);
+            $this->sla->assignDeadlines($issue);
 
             $issue->statusHistories()->create([
                 'changed_by' => $student->id,

@@ -54,7 +54,7 @@ class WorkloadService
      */
     private function openIssuesByStaff(): Collection
     {
-        return Issue::where('status', '!=', Issue::STATUS_RESOLVED)
+        return Issue::live()->where('status', '!=', Issue::STATUS_RESOLVED)
             ->with('currentAssignment')
             ->orderBy('id')
             ->get()

@@ -54,7 +54,7 @@ class Issue extends Model
     public const APPROVAL_REJECTED = 'Rejected';
 
     // student_id and status are left out on purpose, so form input can never set them.
-    protected $fillable = ['title', 'description', 'category_text', 'location_details', 'severity'];
+    protected $fillable = ['title', 'description', 'category_text', 'location_details', 'severity', 'campus_id', 'building_id', 'floor_id', 'room_id'];
 
     protected $attributes = [
         'status' => self::STATUS_SUBMITTED,
@@ -63,8 +63,16 @@ class Issue extends Model
 
     protected function casts(): array
     {
-        return ['student_id' => 'integer', 'severity' => 'integer', 'reviewed_at' => 'datetime', 'hidden_at' => 'datetime'];
+        return ['student_id' => 'integer', 'severity' => 'integer', 'reviewed_at' => 'datetime', 'hidden_at' => 'datetime', 'response_due_at' => 'datetime', 'resolution_due_at' => 'datetime', 'first_responded_at' => 'datetime', 'response_overdue_at' => 'datetime', 'resolution_overdue_at' => 'datetime'];
     }
+
+    public function campus(): BelongsTo { return $this->belongsTo(Campus::class); }
+    public function building(): BelongsTo { return $this->belongsTo(Building::class); }
+    public function floor(): BelongsTo { return $this->belongsTo(Floor::class); }
+    public function room(): BelongsTo { return $this->belongsTo(Room::class); }
+    public function slaEscalations(): HasMany { return $this->hasMany(SlaEscalation::class)->orderBy('notified_at'); }
+
+    public function locationBreadcrumb(): string { return collect([$this->campus?->name, $this->building?->name, $this->floor?->name, $this->room?->name])->filter()->implode(' › ') ?: $this->location_details; }
 
     public function student(): BelongsTo
     {
@@ -182,9 +190,7 @@ class Issue extends Model
     /** Approved and not hidden: the issues that appear on the board, in rankings and in suggestions. */
     public function scopeLive(Builder $query): Builder
     {
-        return $query
-            ->where('approval_status', self::APPROVAL_APPROVED)
-            ->whereNull('hidden_at');
+        return $query->where('approval_status', self::APPROVAL_APPROVED)->whereNull('hidden_at');
     }
 
     /** Feature 17: students and staff can report a visible post, but not their own. */
@@ -216,6 +222,7 @@ class Issue extends Model
      public function canBeAssigned(): bool
     {
         return $this->isApproved()
+            && ! $this->isHidden()
             && ! in_array($this->status, [self::STATUS_VERIFICATION, self::STATUS_RESOLVED], true);
     }
 
@@ -223,6 +230,7 @@ class Issue extends Model
     public function canReceiveReportFrom(User $user): bool
     {
         return $user->isStaff()
+            && ! $this->isHidden()
             && $this->status === self::STATUS_IN_PROGRESS
             && $this->isAssignedTo($user);
     }
@@ -230,7 +238,7 @@ class Issue extends Model
     /** Only an admin can verify the staff report and resolve the issue. */
     public function canBeVerifiedBy(User $user): bool
     {
-        return $user->isAdmin() && $this->status === self::STATUS_VERIFICATION;
+        return $user->isAdmin() && ! $this->isHidden() && $this->status === self::STATUS_VERIFICATION;
     }
 
         /** Only the student who reported it, only once it is Resolved, and only one request at a time. */
@@ -239,15 +247,16 @@ class Issue extends Model
         return $user->isStudent()
             && $this->student_id === $user->id
             && $this->status === self::STATUS_RESOLVED
+            && ! $this->isHidden()
             && ! $this->pendingReopenRequest()->exists();
     }
 
-    /** Only an admin can delete: resolved issues, or issues that were rejected. Not while a reopen request waits. */
+    /** Admins may delete hidden issues immediately, or resolved/rejected issues without a pending reopen request. */
     public function canBeDeletedBy(User $user): bool
     {
-        $finished = $this->status === self::STATUS_RESOLVED || $this->isRejected();
+        $finished = $this->status === self::STATUS_RESOLVED || $this->isRejected() || $this->isHidden();
 
-        return $user->isAdmin() && $finished && ! $this->pendingReopenRequest()->exists();
+        return $user->isAdmin() && ($this->isHidden() || ($finished && ! $this->pendingReopenRequest()->exists()));
     }
 
     /**
@@ -277,8 +286,8 @@ class Issue extends Model
             return $query;
         }
 
-        // Feature 17: hidden posts are for admins only.
-        $query->whereNull('hidden_at');
+        // Hidden posts remain visible only to their author (and admins).
+        $query->where(function (Builder $visible) use ($user) { $visible->whereNull('hidden_at')->orWhere('student_id', $user->id); });
 
         if ($user->isStaff()) {
             return $query->whereHas('currentAssignment', function (Builder $assignment) use ($user) {

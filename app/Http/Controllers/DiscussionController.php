@@ -22,22 +22,29 @@ class DiscussionController extends Controller
         abort_unless($issue->isApproved(), 404);
         abort_if($issue->isHidden() && ! $user->isAdmin(), 404);
 
-        $issue->load('student', 'currentAssignment.staff', 'hiddenBy');
+        $issue->load('student', 'currentAssignment.staff', 'hiddenBy','campus','building','floor','room');
 
         // Feature 17: hidden comments (and the replies under them) are removed for everyone except admins.
-        $hideFromThisUser = ! $user->isAdmin();
+        $showOwnHidden = ! $user->isAdmin();
 
         $comments = $issue->comments()
             ->whereNull('parent_id')
-            ->when($hideFromThisUser, fn ($query) => $query->notHidden())
+            ->when($showOwnHidden, fn ($query) => $query->where(fn ($q) => $q->whereNull('hidden_at')->orWhere('user_id', $user->id)))
             ->with('author.role', 'hiddenBy')
             ->withCount('likes')
             ->with(['replies' => fn ($query) => $query
-                ->when($hideFromThisUser, fn ($replies) => $replies->notHidden())
+                ->when($showOwnHidden, fn ($replies) => $replies->where(fn ($q) => $q->whereNull('hidden_at')->orWhere('user_id', $user->id)))
                 ->withCount('likes')
                 ->with('author.role', 'hiddenBy')])
             ->oldest('id')
             ->get();
+
+        // A hidden reply under a hidden parent would otherwise be unreachable because its parent is filtered out.
+        // Show that reply separately to its author without exposing the hidden parent.
+        $orphanedHiddenComments = $user->isAdmin() ? collect() : $issue->comments()
+            ->whereNotNull('parent_id')->onlyHidden()->where('user_id', $user->id)
+            ->whereNotIn('parent_id', $comments->pluck('id'))
+            ->with('author.role', 'hiddenBy')->withCount('likes')->oldest('id')->get();
 
         $likedIds = CommentLike::where('user_id', $user->id)
             ->whereIn('comment_id', Comment::where('issue_id', $issue->id)->select('id'))
@@ -53,12 +60,13 @@ class DiscussionController extends Controller
         return view('issues.discussion', [
             'issue' => $issue,
             'comments' => $comments,
+            'orphanedHiddenComments' => $orphanedHiddenComments,
             'likedIds' => $likedIds,
             'canDiscuss' => $user->can('discuss', $issue),
             'canReport' => ($user->isStudent() || $user->isStaff()) && ! $issue->isHidden(),
             'issueReported' => ContentReport::about($issue)->where('reporter_id', $user->id)->exists(),
             'reportedCommentIds' => $reportedCommentIds,
-            'total' => $comments->count() + $comments->sum(fn ($comment) => $comment->replies->count()),
+            'total' => $comments->count() + $comments->sum(fn ($comment) => $comment->replies->count()) + $orphanedHiddenComments->count(),
         ]);
     }
 
@@ -91,7 +99,7 @@ class DiscussionController extends Controller
     /** Like toggle: press once to like, again to unlike. */
     public function like(Request $request, Comment $comment): RedirectResponse
     {
-        abort_if($comment->isHidden(), 404);
+        abort_if($comment->isHidden() && ! $request->user()->isAdmin(), 404);
         $this->authorize('discuss', $comment->issue);
 
         $userId = $request->user()->id;

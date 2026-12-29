@@ -127,7 +127,7 @@ class ContentReportTest extends TestCase
     public function test_pending_and_hidden_posts_cannot_be_reported(): void
     {
         $pending = Issue::factory()->pendingApproval()->create();
-        $hidden = Issue::factory()->create(['hidden_at' => now(), 'hidden_reason' => 'Already hidden.']);
+        $hidden = Issue::factory()->create(); $hidden->forceFill(['hidden_at' => now(), 'hidden_reason' => 'Already hidden.'])->save();
 
         $this->actingAs($this->student)->post(route('issues.flag.store', $pending))->assertForbidden();
         $this->actingAs($this->student)->post(route('issues.flag.store', $hidden))->assertForbidden();
@@ -218,7 +218,7 @@ class ContentReportTest extends TestCase
         $this->assertTrue($report->fresh()->isPending());
     }
 
-    public function test_hiding_a_post_removes_it_for_students_and_staff_but_not_admins(): void
+    public function test_hiding_a_post_keeps_it_visible_to_its_author_and_admins_only(): void
     {
         $report = $this->report($this->student);
         $other = $this->report($this->staff);
@@ -231,6 +231,7 @@ class ContentReportTest extends TestCase
         $this->assertTrue($issue->isHidden());
         $this->assertSame('It is fake.', $issue->hidden_reason);
         $this->assertSame($this->admin->id, $issue->hidden_by);
+        $this->assertDatabaseHas('notifications', ['user_id'=>$this->author->id,'message'=>'Your post has been hidden.']);
 
         // Both reports about this post were answered by the one decision.
         $this->assertSame(ContentReport::STATUS_HIDDEN, $report->fresh()->status);
@@ -240,8 +241,8 @@ class ContentReportTest extends TestCase
         $this->actingAs($this->student)->get(route('issues.board'))->assertDontSee('Reportable post title');
         $this->actingAs($this->student)->get(route('issues.discussion', $issue))->assertNotFound();
         $this->actingAs($this->staff)->get(route('issues.discussion', $issue))->assertNotFound();
-        $this->actingAs($this->author)->get(route('issues.show', $issue))->assertForbidden();
-        $this->actingAs($this->author)->get(route('issues.index'))->assertDontSee('Reportable post title');
+        $this->actingAs($this->author)->get(route('issues.show', $issue))->assertOk()->assertSee('Your post has been hidden')->assertSee('It is fake.');
+        $this->actingAs($this->author)->get(route('issues.index'))->assertSee('Reportable post title')->assertSee('Hidden');
 
         // Admin: can still open it, sees the Hidden tag and the reason.
         $this->actingAs($this->admin)->get(route('issues.discussion', $issue))
@@ -281,6 +282,7 @@ class ContentReportTest extends TestCase
             ->assertRedirect(route('moderation.reports.index'));
 
         $this->assertTrue($comment->fresh()->isHidden());
+        $this->assertDatabaseHas('notifications', ['user_id'=>$this->author->id,'message'=>'Your comment has been hidden.']);
 
         foreach ([$this->student, $this->staff] as $user) {
             $this->actingAs($user)->get(route('issues.discussion', $this->issue))
@@ -290,6 +292,9 @@ class ContentReportTest extends TestCase
                 ->assertSee('An unrelated comment.')
                 ->assertSee('1 comment');
         }
+
+        $this->actingAs($this->author)->get(route('issues.discussion', $this->issue))
+            ->assertOk()->assertSee('Hideable comment text.')->assertSee('Hidden');
 
         $this->actingAs($this->admin)->get(route('issues.discussion', $this->issue))
             ->assertOk()

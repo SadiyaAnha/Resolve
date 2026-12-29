@@ -18,7 +18,7 @@
         <p class="board-text">{{ $issue->description }}</p>
         <div class="board-meta">
             @include('partials.status', ['status' => $issue->status])
-            <span class="muted">{{ $issue->location_details }} · reported by {{ $issue->student->name }}</span>
+            <span class="muted">{{ $issue->locationBreadcrumb() }} · reported by {{ $issue->student->name }}</span>
             <span class="muted">· {{ $issue->currentAssignment ? 'Assigned to '.$issue->currentAssignment->staff->name : 'Not assigned yet' }}</span>
         </div>
 
@@ -61,5 +61,11 @@
         @empty
             <p class="muted">No comments yet.{{ $canDiscuss ? ' Start the discussion.' : '' }}</p>
         @endforelse
+        @if(($orphanedHiddenComments ?? collect())->isNotEmpty())
+            <h3>Your hidden replies</h3>
+            @foreach($orphanedHiddenComments as $comment)
+                @include('issues._comment', ['comment'=>$comment])
+            @endforeach
+        @endif
     </section>
 @endsection

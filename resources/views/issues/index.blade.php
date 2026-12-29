@@ -19,6 +19,16 @@
         @endcan
     </div>
 
+    @if (auth()->user()->isAdmin())
+        <form method="GET" class="form" style="margin-bottom:1rem">
+            <label for="campus_id">Campus</label><select name="campus_id" id="campus_id"><option value="">All campuses</option>@foreach(\App\Models\Campus::orderBy('name')->get() as $v)<option value="{{ $v->id }}" @selected(request('campus_id')==$v->id)>{{ $v->name }}</option>@endforeach</select>
+            <label for="building_id">Building</label><select name="building_id" id="building_id"><option value="">All buildings</option>@foreach(\App\Models\Building::with('campus')->orderBy('name')->get() as $v)<option value="{{ $v->id }}" @selected(request('building_id')==$v->id)>{{ $v->campus->name }} › {{ $v->name }}</option>@endforeach</select>
+            <label for="floor_id">Floor</label><select name="floor_id" id="floor_id"><option value="">All floors</option>@foreach(\App\Models\Floor::with('building.campus')->orderBy('name')->get() as $v)<option value="{{ $v->id }}" @selected(request('floor_id')==$v->id)>{{ $v->building->campus->name }} › {{ $v->building->name }} › {{ $v->name }}</option>@endforeach</select>
+            <label for="room_id">Room</label><select name="room_id" id="room_id"><option value="">All rooms</option>@foreach(\App\Models\Room::with('floor.building.campus')->orderBy('name')->get() as $v)<option value="{{ $v->id }}" @selected(request('room_id')==$v->id)>{{ $v->floor->building->campus->name }} › {{ $v->floor->building->name }} › {{ $v->floor->name }} › {{ $v->name }}</option>@endforeach</select>
+            <label for="group_by">Group by</label><select name="group_by" id="group_by"><option value="">No grouping</option>@foreach(['campus'=>'Campus','building'=>'Building','floor'=>'Floor','room'=>'Room'] as $key=>$label)<option value="{{ $key }}" @selected(($groupBy??null)===$key)>{{ $label }}</option>@endforeach</select>
+            <button class="button">Apply</button>
+        </form>
+    @endif
     @if ($issues->isEmpty())
         <p class="empty">
             @if (auth()->user()->isStudent())
@@ -47,16 +57,20 @@
                 </tr>
             </thead>
             <tbody>
+                @php($lastGroup = null)
                 @foreach ($issues as $issue)
-                    <tr>
+                    @php($currentGroup = ($groupBy ?? null) ? ($issue->{$groupBy}?->name ?? 'Unspecified') : null)
+                    @if(($groupBy ?? null) && $currentGroup !== $lastGroup) <tr><th colspan="7">{{ $currentGroup }}</th></tr> @php($lastGroup = $currentGroup) @endif
+                    <tr @class(['is-hidden-content' => $issue->isHidden()])>
                         @if ($ranked)
                             <td class="rank-col"><span class="rank">{{ $issues->firstItem() + $loop->index }}</span></td>
                         @endif
                         <td>
                             <a href="{{ route('issues.show', $issue) }}">#{{ $issue->id }} {{ $issue->title }}</a>
-                            <div class="muted">{{ $issue->location_details }}</div>
+                            <div class="muted">{{ $issue->locationBreadcrumb() }}</div>
+                            @if(!$issue->isHidden() && $issue->status !== \App\Models\Issue::STATUS_RESOLVED && $issue->response_due_at)<small class="muted">Response SLA: {{ $issue->response_due_at->isPast() && !$issue->first_responded_at ? 'Overdue' : $issue->response_due_at->diffForHumans() }}</small>@endif
                         </td>
-                        <td>@include('approval._badge', ['issue' => $issue])</td>
+                        <td>@if($issue->isHidden())<span class="tag tag-hidden">Hidden</span>@else @include('approval._badge', ['issue' => $issue]) @endif</td>
                         <td>
                             @if ($issue->isApproved())
                                 <span class="vote-pill">▲ {{ $issue->votes_count }}</span>

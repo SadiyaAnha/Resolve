@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class IssueStatusService
 {
-    public function __construct(private NotificationService $notifications)
+    public function __construct(private NotificationService $notifications, private SlaService $sla)
     {
     }
 
@@ -35,6 +35,7 @@ class IssueStatusService
     {
         DB::transaction(function () use ($issue, $changedBy, $newStatus, $note, $notify) {
             $oldStatus = $issue->status;
+            $this->sla->markFirstResponse($issue);
 
             $issue->status = $newStatus;
             $issue->save();

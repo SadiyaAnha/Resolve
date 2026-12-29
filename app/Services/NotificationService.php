@@ -136,6 +136,32 @@ class NotificationService
         $this->send(User::withRole(Role::ADMIN)->get(), $issue, Str::limit($message, 250));
     }
 
+
+
+    public function slaEscalation(Issue $issue, Collection $supervisors, string $deadlineType, int $level): void
+    {
+        $message = "SLA {$deadlineType} deadline overdue for issue #{$issue->id} (escalation level {$level}).";
+        $this->send($supervisors, $issue, $message);
+    }
+
+    public function hiddenContent(\App\Models\Issue|\App\Models\Comment $target): void
+    {
+        $author = $target instanceof Issue ? $target->student : $target->author;
+        if ($author) $this->sendStandalone($author, $target instanceof Issue ? 'Your post has been hidden.' : 'Your comment has been hidden.');
+    }
+
+    public function deletedContent(User $admin, User $author, string $kind): void
+    {
+        $message = "A {$kind} was permanently deleted by an administrator.";
+        $this->sendStandalone($admin, $message);
+        if ($author->id !== $admin->id) $this->sendStandalone($author, "Your {$kind} was permanently deleted by an administrator.");
+    }
+
+    public function sendStandalone(User $user, string $message): void
+    {
+        Notification::create(['user_id' => $user->id, 'issue_id' => null, 'message' => Str::limit($message, 250)]);
+    }
+
     private function send(Collection $users, Issue $issue, string $message): void
     {
         foreach ($users as $user) {

@@ -23,6 +23,8 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/', '/issues')->name('home');
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+    Route::get('/locations/children', [\App\Http\Controllers\LocationController::class, 'children'])->name('locations.children');
+
     // Priority board: every role sees all issues; students can upvote ("me too").
     Route::get('/all-issues', [IssueBoardController::class, 'index'])->name('issues.board');
     Route::post('/issues/{issue}/vote', [IssueVoteController::class, 'toggle'])

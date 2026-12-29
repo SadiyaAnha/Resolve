@@ -15,10 +15,8 @@ class IssuePolicy
             return true;
         }
 
-        // Feature 17: hidden posts are for admins only.
-        if ($issue->isHidden()) {
-            return false;
-        }
+        // A hidden post is visible only to its author; admins can always review it.
+        if ($issue->isHidden()) { return $issue->student_id === $user->id; }
 
         return $issue->student_id === $user->id || $issue->isAssignedTo($user);
     }
@@ -35,7 +33,7 @@ class IssuePolicy
 
     public function updateStatus(User $user, Issue $issue): bool
     {
-        return $issue->isApproved() && ($user->isAdmin() || $issue->isAssignedTo($user));
+        return $issue->isApproved() && ! $issue->isHidden() && ($user->isAdmin() || $issue->isAssignedTo($user));
     }
 
     /** Only an admin, and only while the issue is still waiting for a decision. */

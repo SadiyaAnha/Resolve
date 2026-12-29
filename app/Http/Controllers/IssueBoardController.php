@@ -16,10 +16,10 @@ class IssueBoardController extends Controller
         // Every issue gets a unique priority number: 1 = most votes (ties go to the earlier-submitted issue).
         // $ranks = Issue::byPriority()->pluck('id')->flip()->map(fn ($index) => $index + 1)->all();
 
-        // $top = Issue::byPriority()->withCount('comments')->with('student')->limit(3)->get();
+        // $top = Issue::byPriority()->withCount('comments')->with(['student','campus','building','floor','room'])->limit(3)->get();
 
         // $others = Issue::withCount(['votes', 'comments'])
-        //     ->with('student')
+        //     ->with(['student','campus','building','floor','room'])
         //     ->whereNotIn('id', $top->pluck('id'))
         //     ->latest('id')
         //     ->paginate(15);
@@ -34,13 +34,13 @@ class IssueBoardController extends Controller
         $top = Issue::live()
             ->byPriority()
             ->withCount('comments')
-            ->with('student')
+            ->with(['student','campus','building','floor','room'])
             ->limit(3)
             ->get();
 
         $others = Issue::live()
             ->withCount(['votes', 'comments'])
-            ->with('student')
+            ->with(['student','campus','building','floor','room'])
             ->whereNotIn('id', $top->pluck('id'))
             ->latest('id')
             ->paginate(15);
